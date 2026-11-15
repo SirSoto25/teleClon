@@ -21,6 +21,15 @@ pub trait ProfileApi: Send + Sync {
         let _ = peer;
         Err(unsupported())
     }
+    /// Busca a alguien fuera de los contactos para escribirle (S36): `query` es lo que escribió el
+    /// usuario y se interpreta con [`crate::parse_lookup`] (`@usuario`, `t.me/usuario` o teléfono;
+    /// `contacts.resolveUsername` / `contacts.resolvePhone`). `Ok(None)`: no hay ningún usuario con
+    /// ese nombre o número, o no es un usuario (un canal o grupo público), o `query` no es buscable.
+    /// Por defecto, no soportado. Toda capa que envuelva un backend debe reenviarlo.
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        let _ = query;
+        Err(unsupported())
+    }
 }
 
 /// Error de las operaciones que un backend aún no implementa (implementación por defecto de los
@@ -76,6 +85,16 @@ pub trait DialogsApi: Send + Sync {
     /// Emite `DialogRemoved`.
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         let _ = peer;
+        Err(unsupported())
+    }
+    /// Crea un grupo básico con `title` y los usuarios `users` (≥ 1; yo voy aparte), como
+    /// `messages.createChat`. Errores: `InvalidInput("title")` con el nombre vacío,
+    /// `InvalidInput("users")` sin nadie, `Forbidden("USERS_TOO_MUCH")` por encima de
+    /// [`crate::BASIC_GROUP_MAX_MEMBERS`], `Forbidden("USER_PRIVACY_RESTRICTED")` si nadie se puede
+    /// añadir. Quien no se deja añadir va en `NewGroup::not_added`. La fila nueva llega con
+    /// `DialogUpserted`. Por defecto, no soportado. Toda capa que envuelva un backend debe reenviarlo.
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<NewGroup> {
+        let _ = (title, users);
         Err(unsupported())
     }
 }

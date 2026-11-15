@@ -41,6 +41,8 @@ pub mod uploads;
 pub mod downloads;
 /// Notificaciones de escritorio: reglas, avisos, clics y ajustes (fase C2, ADR-0013).
 pub mod notify;
+/// «Nuevo chat»: abrir un chat privado o crear un grupo básico (S36).
+pub mod new_chat;
 pub use reacts::{apply_mine, reaction_error_text};
 
 pub type Backend = Arc<dyn ChatBackend>;
@@ -232,6 +234,8 @@ pub enum Overlay {
     DownloadDir,
     /// Ajustes de notificaciones (S28, `app/notify.rs`).
     Notifications,
+    /// «Nuevo chat»: mensaje privado o grupo básico (S36, `app/new_chat.rs`).
+    NewChat(Box<new_chat::NewChat>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -360,6 +364,8 @@ pub enum Msg {
     Find(find::FindMsg),
     /// Notificaciones de escritorio: clics del SO y ajustes (ver `app/notify.rs`).
     Notify(notify::NotifyMsg),
+    /// «Nuevo chat»: pestañas, buscador, búsqueda en la red y crear grupo (ver `app/new_chat.rs`).
+    NewChat(new_chat::NewChatMsg),
 }
 
 pub struct App {
@@ -772,6 +778,15 @@ impl App {
         self.dialogs.iter().find(|d| d.peer == peer)
     }
 
+    /// Nombre de un chat por lo que se sabe de su usuario o grupo (sin fila en la lista).
+    pub fn known_title(&self, peer: PeerRef) -> Option<String> {
+        match peer {
+            PeerRef::User(u) => self.users.get(&u).map(User::display_name),
+            PeerRef::Group(g) => self.groups.get(&g).map(|g| g.title.clone()),
+            PeerRef::Secret(s) => self.secrets.get(&s).and_then(|c| self.users.get(&c.user)).map(User::display_name),
+        }
+    }
+
     pub fn me_id(&self) -> Option<UserId> {
         self.me.as_ref().map(|u| u.id)
     }
@@ -1023,6 +1038,12 @@ impl App {
         }
         if let Some(Overlay::NewSecret { query, .. }) = &self.overlay {
             for u in self.secret_candidates(query).into_iter().take(12) {
+                out.extend(Self::avatar_request(PeerRef::User(u.id), u.photo));
+            }
+        }
+        if let Some(n) = self.new_chat() {
+            let found = self.new_chat_found();
+            for u in found.into_iter().chain(self.new_chat_candidates(&n.query).into_iter().take(12)) {
                 out.extend(Self::avatar_request(PeerRef::User(u.id), u.photo));
             }
         }
@@ -1506,6 +1527,7 @@ impl App {
             Msg::Dl(m) => self.on_dl(m),
             Msg::Find(m) => self.on_find(m),
             Msg::Notify(m) => self.on_notify(m),
+            Msg::NewChat(m) => self.on_new_chat(m),
         }
     }
 
@@ -1989,6 +2011,7 @@ impl App {
                 self.update(Msg::PickerNav(nav))
             }
             Key::Named(Named::Enter) if matches!(self.overlay, Some(Overlay::NewSecret { .. })) => self.update(Msg::ConfirmNewSecret),
+            Key::Named(Named::Enter) if matches!(self.overlay, Some(Overlay::NewChat(_))) => self.update(Msg::NewChat(new_chat::NewChatMsg::Submit)),
             // Barra de búsqueda del chat: ↑/Enter al resultado anterior, ↓/Mayús+Enter al siguiente.
             Key::Named(n @ (Named::ArrowUp | Named::ArrowDown | Named::Enter)) if self.find_active().is_some() && self.overlay.is_none() && !modifiers.alt() => {
                 let older = match n {

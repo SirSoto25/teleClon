@@ -101,7 +101,9 @@ fn header<'a>(app: &'a App, cv: &'a Conversation, narrow: bool) -> Element<'a, M
     let b = app.brasa;
     let peer = cv.peer;
     let d = app.dialog(peer);
-    let title = d.map_or("…", |d| d.title.as_str());
+    // Chat aún sin fila en la lista (recién abierto desde «Nuevo chat»): el nombre que ya se conoce.
+    let title = d.map(|d| d.title.clone()).or_else(|| app.known_title(peer)).unwrap_or_else(|| "…".into());
+    let title = title.as_str();
     let mut left = row![].spacing(space::S3).align_y(Alignment::Center);
     if narrow {
         left = left.push(icon_button(Icon::Back, layout::ICON_MD, c(b.p.text), Some(Msg::CloseChat), b));

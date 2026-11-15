@@ -74,3 +74,9 @@ Criterio: investigación/redacción estructurada → Sonnet (esfuerzo medio); de
 | # | Agente | Modelo | Esfuerzo | Tarea | Salida | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | 20 | C2 notificaciones UI | opus | medium | integrar `tc-notify`: notificador por `Flags`, reglas con foco y chat abierto, temas, retirada al leer, clic/acción, ajustes S28 persistidos y diálogo desde el raíl | crates/tc-ui (app/notify.rs, view/notify.rs, app.rs, app/chat_actions.rs, app/forum.rs, app/sticker_anims.rs, view/sidebar.rs, view/mod.rs, tests_notify.rs, tests_notify_shots.rs, Cargo.toml), crates/tc-app (main.rs, Cargo.toml), docs/design/system.md §8.14, docs/design/screens/c2-*.png | HECHO (tests+clippy; sin aviso real ni Telegram real; sin commit) |
+
+## 2026-11-15 — S36 nuevo chat
+| # | Agente | Modelo | Esfuerzo | Tarea | Salida | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21 | S36 nuevo chat | opus | low | diálogo «Nuevo chat» (pestañas Mensaje/Grupo, filtro de contactos, @usuario/teléfono fuera de contactos), `resolve_username` y `create_group` en el contrato con reenvío en todas las capas, tc-telegram (resolveUsername/resolvePhone/createChat) y mock | crates/tc-core (api.rs, lookup.rs, model.rs, forum.rs, lib.rs), crates/tc-store (cached.rs, media_cache.rs, cached_tests.rs), crates/tc-telegram (new_chats.rs, backend.rs, net.rs, lib.rs, tests/new_chats.rs, tests/mod.rs), crates/tc-mock (new_chats.rs, lib.rs, forum.rs, dialog_actions.rs, tests.rs), crates/tc-ui (app/new_chat.rs, view/new_chat.rs, app.rs, view/mod.rs, view/sidebar.rs, view/conversation.rs, lib.rs, tests_newchat.rs, tests_newchat_shots.rs), docs/design/system.md §8.15, docs/design/screens/s36-*.png, replica/features.csv | HECHO (test --workspace y clippy limpios; sin Telegram real; sin commit) |
+

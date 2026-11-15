@@ -16,8 +16,8 @@ Borradores por chat,chats,should,yes,yes,M1.3: se guarda al cambiar de chat y se
 Carpetas de chats (crear editar ordenar),folders,must,yes,no,S09 S10
 Carpetas con filtros por tipo (grupos canales no leídos…),folders,should,yes,partial,5 filtros fijos en el raíl; tc-store folders.rs sin UI de carpetas propias
 Contactos: lista y búsqueda,contacts,should,yes,partial,[incompleto] ChatBackend::contacts() cargado (tc-ui Msg::Contacts) y usado en el panel de chats secretos; sin pantalla S37 ni búsqueda
-Crear chat privado nuevo,chats,must,yes,no,S36
-Crear grupo básico,groups,should,yes,no,S36
+Crear chat privado nuevo,chats,must,yes,partial,"[sin real] S36: diálogo «Nuevo chat» (tc-ui app/new_chat.rs, view/new_chat.rs) con filtro de contactos y @usuario/t.me/teléfono vía ProfileApi::resolve_username (contacts.resolveUsername/resolvePhone en tc-telegram new_chats.rs); pruebas tc-ui tests_newchat.rs, tc-telegram tests/new_chats.rs (transporte falso), tc-mock, capas tc-store; capturas docs/design/screens/s36-*.png"
+Crear grupo básico,groups,should,yes,partial,"[sin real] S36: pestaña «Grupo» del diálogo «Nuevo chat» → DialogsApi::create_group (messages.createChat con missing_invitees en tc-telegram new_chats.rs); límite 200, errores en español; pruebas tc-ui tests_newchat.rs, tc-telegram tests/new_chats.rs, tc-mock, tc-store; captura s36-nuevo-grupo-claro.png"
 Conversación: historial con paginación y scroll virtual,conversation,must,yes,yes,"S11; M1.2: páginas de 60, alturas medidas con Paragraph, solo filas visibles; probado con BIG_CHAT 5000 (tests) y 241 cargados en demo"
 Separadores de fecha y salto a no leídos,conversation,must,yes,partial,"[sin real] salto automático a «Sin leer desde aquí» (tc-ui reading.rs, tests_reading.rs; ADR/log 2026-11-10); add_offset del servidor y capturas NO verificadas"
 Botón saltar al final con contador,conversation,should,yes,yes,M1.2

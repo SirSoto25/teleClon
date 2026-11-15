@@ -281,7 +281,8 @@ mod tests {
         b.delete_dialog(peer, true).await.unwrap();
         assert_eq!(ev.next().await, Some(BackendEvent::DialogRemoved { peer }));
         assert!(all(&b, false).await.iter().all(|d| d.peer != peer));
-        assert_eq!(b.history(peer, Anchor::Latest, 50).await.unwrap_err(), BackendError::NotFound);
+        // El usuario sigue existiendo: abrirlo de nuevo empieza una conversación vacía (S36).
+        assert!(b.history(peer, Anchor::Latest, 50).await.unwrap().is_empty());
     }
 
     #[tokio::test]

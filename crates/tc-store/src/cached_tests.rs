@@ -589,3 +589,20 @@ async fn chats_secretos_se_buscan_en_el_backend_sin_tocar_la_base() {
     assert_eq!(c.search_in_chat(peer, q("a")).await, direct);
     assert!(c.search_local("a", Some(peer), 5).await.unwrap().is_empty());
 }
+
+/// «Nuevo chat» (S36): `CachedBackend` reenvía `resolve_username` y `create_group` (con
+/// implementación por defecto en el trait) y guarda al usuario encontrado para usarlo sin red.
+#[tokio::test]
+async fn new_chat_methods_are_forwarded_and_the_found_user_is_kept() {
+    let c = cached();
+    let u = c.resolve_username("+34 600 111 222").await.unwrap().expect("Carmen");
+    assert_eq!(u.id, tc_mock::STRANGER);
+    let mut ev = c.events();
+    let g = c.create_group("Vecinos".into(), vec![UserId(1001), tc_mock::PRIVATE_STRANGER]).await.unwrap();
+    assert_eq!(g.not_added, vec![tc_mock::PRIVATE_STRANGER]);
+    let peer = PeerRef::Group(g.group);
+    next_event(&mut ev, |e| matches!(e, BackendEvent::DialogUpserted(d) if d.peer == peer)).await;
+    c.inner().set_offline(true);
+    assert_eq!(c.user(tc_mock::STRANGER).await.unwrap().display_name(), "Carmen Vidal");
+    assert_eq!(c.resolve_username("@carmen_vidal").await, Err(BackendError::Network));
+}

@@ -119,7 +119,11 @@ pub fn map_error(e: &InvocationError) -> BackendError {
             403 => BackendError::Forbidden(r.name.clone()),
             _ => match r.name.as_str() {
                 "PEER_ID_INVALID" | "MESSAGE_ID_INVALID" | "MSG_ID_INVALID" | "CHANNEL_INVALID" | "CHAT_ID_INVALID"
-                | "USER_ID_INVALID" | "STICKERSET_INVALID" => BackendError::NotFound,
+                | "USER_ID_INVALID" | "STICKERSET_INVALID"
+                // Buscar a alguien (S36): nadie con ese @ o número.
+                | "USERNAME_NOT_OCCUPIED" | "USERNAME_INVALID" | "PHONE_NOT_OCCUPIED" => BackendError::NotFound,
+                "CHAT_TITLE_EMPTY" => BackendError::InvalidInput("title"),
+                "USERS_TOO_FEW" => BackendError::InvalidInput("users"),
                 "MESSAGE_EMPTY" | "MESSAGE_TOO_LONG" | "MESSAGE_NOT_MODIFIED" => BackendError::InvalidInput("text"),
                 "PHONE_NUMBER_INVALID" | "PHONE_NUMBER_BANNED" | "PHONE_NUMBER_FLOOD" => BackendError::InvalidInput("phone"),
                 "PHONE_CODE_INVALID" | "PHONE_CODE_EMPTY" => BackendError::InvalidInput("code"),
@@ -133,7 +137,10 @@ pub fn map_error(e: &InvocationError) -> BackendError {
                 | "YOU_BLOCKED_USER" | "CHAT_RESTRICTED" | "USER_BANNED_IN_CHANNEL" | "MESSAGE_EDIT_TIME_EXPIRED"
                 // Gestión de chats (menú contextual): la UI los explica en español (`chat_actions.rs`).
                 | "PINNED_DIALOGS_TOO_MUCH" | "PINNED_TOO_MUCH" | "USER_NOT_PARTICIPANT" | "USER_CREATOR" | "CHANNEL_PRIVATE"
-                | "MESSAGE_DELETE_FORBIDDEN" | "PIN_RESTRICTED" | "CHAT_NOT_MODIFIED" => {
+                | "MESSAGE_DELETE_FORBIDDEN" | "PIN_RESTRICTED" | "CHAT_NOT_MODIFIED"
+                // Crear grupo (S36): la UI los explica en español (`app/new_chat.rs`).
+                | "USER_PRIVACY_RESTRICTED" | "USERS_TOO_MUCH" | "USER_NOT_MUTUAL_CONTACT" | "USER_KICKED" | "PEER_FLOOD"
+                | "USER_RESTRICTED" | "USER_BOT" | "BOT_GROUPS_BLOCKED" => {
                     BackendError::Forbidden(r.name.clone())
                 }
                 _ => {
@@ -251,6 +258,10 @@ mod tests {
         assert_eq!(map_error(&rpc(400, "PHONE_CODE_EXPIRED", None)), BackendError::InvalidInput("code_expired"));
         assert_eq!(map_error(&rpc(400, "PASSWORD_HASH_INVALID", None)), BackendError::InvalidInput("password"));
         assert_eq!(map_error(&rpc(400, "PEER_ID_INVALID", None)), BackendError::NotFound);
+        assert_eq!(map_error(&rpc(400, "USERNAME_NOT_OCCUPIED", None)), BackendError::NotFound);
+        assert_eq!(map_error(&rpc(400, "PHONE_NOT_OCCUPIED", None)), BackendError::NotFound);
+        assert_eq!(map_error(&rpc(400, "USER_PRIVACY_RESTRICTED", None)), BackendError::Forbidden("USER_PRIVACY_RESTRICTED".into()));
+        assert_eq!(map_error(&rpc(400, "CHAT_TITLE_EMPTY", None)), BackendError::InvalidInput("title"));
         assert_eq!(map_error(&rpc(401, "AUTH_KEY_UNREGISTERED", None)), BackendError::Unauthorized);
         assert_eq!(map_error(&rpc(403, "CHAT_WRITE_FORBIDDEN", None)), BackendError::Forbidden("CHAT_WRITE_FORBIDDEN".into()));
         // Lo que devolvió la red real al reaccionar en «Mensajes guardados» sin Premium.

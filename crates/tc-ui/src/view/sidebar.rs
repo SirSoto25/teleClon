@@ -2,7 +2,7 @@
 //! por índice directo (filas de altura fija).
 
 use iced::alignment::{Horizontal, Vertical};
-use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text_input};
+use iced::widget::{Space, button, column, container, mouse_area, row, scrollable, stack, text_input, tooltip};
 use iced::{Alignment, Element, Length, Padding};
 use tc_core::{Dialog, GroupKind, PeerRef, SendState, UserStatus};
 use tc_theme::ThemeKind;
@@ -123,7 +123,14 @@ pub fn list(app: &App, width: f32) -> Element<'_, Msg> {
         .padding(10)
         .style(style::ghost(b, radius::SM))
         .on_press(Msg::NewSecret(None));
-    let header = container(row![search, new_secret].spacing(space::S2).align_y(Alignment::Center)).padding(space::S3);
+    let new_chat = button(icon(Icon::Edit, layout::ICON_MD, c(b.p.text)))
+        .padding(10)
+        .style(style::ghost(b, radius::SM))
+        .on_press(Msg::NewChat(crate::app::new_chat::NewChatMsg::Open));
+    let tip = |label: &'static str| container(t1(label, ts::CAPTION, c(b.p.text))).padding([4, 8]).style(style::raised(b, 2, radius::SM));
+    let new_chat = tooltip(new_chat, tip("Nuevo chat"), tooltip::Position::Bottom);
+    let new_secret = tooltip(new_secret, tip("Nuevo chat secreto"), tooltip::Position::Bottom);
+    let header = container(row![search, new_chat, new_secret].spacing(space::S2).align_y(Alignment::Center)).padding(space::S3);
 
     let body: Element<'_, Msg> = match &app.dialogs_state {
         LoadState::Loading => skeleton(app),

@@ -76,3 +76,7 @@ mod tests_find_shots;
 mod tests_notify;
 #[cfg(test)]
 mod tests_notify_shots;
+#[cfg(test)]
+mod tests_newchat;
+#[cfg(test)]
+mod tests_newchat_shots;

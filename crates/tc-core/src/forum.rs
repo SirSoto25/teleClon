@@ -292,6 +292,9 @@ impl ProfileApi for ThreadScope {
     async fn chat_info(&self, peer: PeerRef) -> BackendResult<ChatInfo> {
         self.inner.chat_info(peer).await
     }
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        self.inner.resolve_username(query).await
+    }
 }
 
 #[async_trait]
@@ -332,6 +335,9 @@ impl DialogsApi for ThreadScope {
     }
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         self.inner.leave_chat(peer).await
+    }
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<NewGroup> {
+        self.inner.create_group(title, users).await
     }
 }
 

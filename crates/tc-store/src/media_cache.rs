@@ -287,6 +287,9 @@ impl<B: ChatBackend> ProfileApi for MediaCacheLayer<B> {
     async fn chat_info(&self, peer: PeerRef) -> BackendResult<tc_core::ChatInfo> {
         self.inner.chat_info(peer).await
     }
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        self.inner.resolve_username(query).await
+    }
 }
 
 #[async_trait]
@@ -323,6 +326,9 @@ impl<B: ChatBackend> DialogsApi for MediaCacheLayer<B> {
     }
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         self.inner.leave_chat(peer).await
+    }
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<tc_core::NewGroup> {
+        self.inner.create_group(title, users).await
     }
 }
 
@@ -615,6 +621,19 @@ mod tests {
         let th = tc_core::ThreadRef { group: tc_core::GroupId(1), topic: tc_core::MsgId(1) };
         let r = tc_core::ForumApi::search_in_topic(&layer, th, SearchQuery::new("hola", 10)).await;
         assert!(!matches!(r, Err(tc_core::BackendError::Forbidden(ref m)) if m == tc_core::UNSUPPORTED), "{r:?}");
+    }
+
+    /// «Nuevo chat» (S36): los dos métodos con implementación por defecto llegan al backend de dentro.
+    #[tokio::test]
+    async fn layer_forwards_new_chat_methods() {
+        use tc_core::{DialogsApi, ProfileApi};
+        let tmp = TmpDir::new("layer-newchat");
+        let cache = Arc::new(MediaCache::open(tmp.0.join("m"), Store::open_in_memory().unwrap(), 1 << 20).unwrap());
+        let layer = MediaCacheLayer::new(Arc::new(tc_mock::MockBackend::default()), cache);
+        let found = layer.resolve_username("@carmen_vidal").await.unwrap();
+        assert_eq!(found.map(|u| u.id), Some(tc_mock::STRANGER));
+        let g = layer.create_group("Prueba".into(), vec![UserId(1001)]).await.unwrap();
+        assert_eq!(g.group, tc_mock::FIRST_NEW_GROUP);
     }
 
     #[tokio::test]

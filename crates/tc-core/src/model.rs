@@ -287,6 +287,15 @@ impl Dialog {
     }
 }
 
+/// Resultado de crear un grupo básico (`DialogsApi::create_group`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewGroup {
+    pub group: GroupId,
+    /// Invitados que no se pudieron añadir porque su privacidad no lo permite (el grupo se crea
+    /// igualmente con los demás; `missing_invitees` en Telegram).
+    pub not_added: Vec<UserId>,
+}
+
 /// Datos de «Ver información» de un chat (`ProfileApi::chat_info`). Lo que el backend no sepa va
 /// vacío; la UI completa con lo que ya tiene (título, foto, miembros).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

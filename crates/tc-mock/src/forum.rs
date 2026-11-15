@@ -250,7 +250,7 @@ impl Inner {
         if let Err(e) = st.topic(thread) {
             return Some(Err(e));
         }
-        let ids: Vec<UserId> = st.users.keys().copied().collect();
+        let ids: Vec<UserId> = st.users.values().filter(|u| u.is_contact).map(|u| u.id).collect();
         let sender = ids[st.rng.below(ids.len())];
         let mut m = st.blank_message(peer, false, Some(sender));
         m.text = text.to_string();

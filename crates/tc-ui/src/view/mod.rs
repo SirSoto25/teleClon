@@ -8,6 +8,8 @@ pub mod emoji_panel;
 pub mod find_bar;
 pub mod gif_panel;
 pub mod login;
+/// «Nuevo chat»: mensaje privado o grupo básico (S36).
+pub mod new_chat;
 /// Ajustes de notificaciones (S28, fase C2).
 pub mod notify;
 pub mod panel;
@@ -138,6 +140,7 @@ fn overlay<'a>(app: &'a App, o: &'a Overlay) -> Element<'a, Msg> {
         Overlay::Ttl { confirm_discard } => ttl_panel(app, *confirm_discard),
         Overlay::DownloadDir => downloads::dir_panel(app),
         Overlay::Notifications => notify::settings_panel(app),
+        Overlay::NewChat(n) => new_chat::panel(app, n),
         Overlay::Photo { .. } => unreachable!("el visor se dibuja aparte"),
     };
     let panel = container(panel).padding(space::S6).width(Length::Fixed(width)).style(style::raised(b, 3, radius::XL));

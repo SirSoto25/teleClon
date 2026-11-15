@@ -419,6 +419,15 @@ impl<B: ChatBackend> ProfileApi for CachedBackend<B> {
     async fn chat_info(&self, peer: PeerRef) -> BackendResult<tc_core::ChatInfo> {
         self.shared.inner.chat_info(peer).await
     }
+
+    /// Siempre a la red (sin red no hay a quién buscar); el usuario encontrado se guarda como `user`.
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        let found = self.shared.inner.resolve_username(query).await?;
+        if let Some(u) = found.clone() {
+            self.shared.db(move |s| cv::persist_user(s, &u, None)).await?;
+        }
+        Ok(found)
+    }
 }
 
 #[async_trait]
@@ -544,6 +553,11 @@ impl<B: ChatBackend> DialogsApi for CachedBackend<B> {
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         self.shared.inner.leave_chat(peer).await?;
         self.forget_dialog(peer).await
+    }
+
+    /// Sin caché: la fila nueva llega (y se guarda) con su `DialogUpserted`.
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<tc_core::NewGroup> {
+        self.shared.inner.create_group(title, users).await
     }
 }
 

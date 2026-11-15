@@ -362,3 +362,81 @@ async fn grupo_con_muchos_no_leidos_y_lectura_parcial() {
     let d2 = m.dialogs(page(false)).await.unwrap().into_iter().find(|d| d.peer == UNREAD_CHAT).unwrap();
     assert_eq!((d2.unread_count, d2.read_inbox_max_id), (d.unread_count - 10, above[9].id));
 }
+
+// ---- Crear chats nuevos (S36, `new_chats.rs`)
+
+#[tokio::test]
+async fn resolve_finds_strangers_by_username_link_and_phone() {
+    let b = mock();
+    // Los desconocidos no salen entre los contactos.
+    assert!(b.contacts().await.unwrap().iter().all(|u| u.id != STRANGER && u.id != PRIVATE_STRANGER));
+    for q in ["@carmen_vidal", "@Carmen_Vidal", "t.me/carmen_vidal", "+34 600 111 222"] {
+        let u = b.resolve_username(q).await.unwrap().unwrap_or_else(|| panic!("{q}"));
+        assert_eq!((u.id, u.is_contact), (STRANGER, false), "{q}");
+    }
+    // Un contacto también se encuentra por su @.
+    assert_eq!(b.resolve_username("@lucia_b").await.unwrap().map(|u| u.id), Some(UserId(1001)));
+    // Nadie con ese nombre, uno mismo, o algo que no es buscable.
+    for q in ["@nadie_aqui", "@yo_mismo", "lucia", "+1 555 0000 000"] {
+        assert_eq!(b.resolve_username(q).await.unwrap(), None, "{q}");
+    }
+    b.set_offline(true);
+    assert_eq!(b.resolve_username("@carmen_vidal").await, Err(BackendError::Network));
+}
+
+#[tokio::test]
+async fn first_message_to_a_stranger_creates_the_conversation() {
+    let b = mock();
+    let peer = PeerRef::User(STRANGER);
+    // Sin conversación todavía: historial vacío (no «no existe») y fuera de la lista.
+    assert_eq!(b.history(peer, Anchor::Latest, 50).await.unwrap(), vec![]);
+    assert!(b.dialogs(page(false)).await.unwrap().iter().all(|d| d.peer != peer));
+    let mut ev = b.events();
+    let m = b.send_text(peer, text("Hola, Carmen", 77)).await.unwrap();
+    assert_eq!(m.peer, peer);
+    let _sent = ev.next().await;
+    let Some(BackendEvent::DialogUpserted(d)) = ev.next().await else { panic!("se esperaba la fila nueva") };
+    assert_eq!((d.peer, d.title.as_str()), (peer, "Carmen Vidal"));
+    assert_eq!(b.history(peer, Anchor::Latest, 50).await.unwrap().len(), 1);
+    // Un usuario que no existe sigue sin poder abrirse.
+    assert_eq!(b.history(PeerRef::User(UserId(99_999)), Anchor::Latest, 50).await, Err(BackendError::NotFound));
+}
+
+#[tokio::test]
+async fn create_group_validates_and_reports_who_could_not_be_added() {
+    let b = mock();
+    let two = vec![UserId(1001), UserId(1002)];
+    assert_eq!(b.create_group("   ".into(), two.clone()).await, Err(BackendError::InvalidInput("title")));
+    assert_eq!(b.create_group("Sin nadie".into(), vec![]).await, Err(BackendError::InvalidInput("users")));
+    // Yo no cuento como invitado.
+    assert_eq!(b.create_group("Solo yo".into(), vec![ME]).await, Err(BackendError::InvalidInput("users")));
+    let many: Vec<UserId> = (0..BASIC_GROUP_MAX_MEMBERS as i64).map(|i| UserId(1001 + i)).collect();
+    assert_eq!(b.create_group("Enorme".into(), many).await, Err(BackendError::Forbidden("USERS_TOO_MUCH".into())));
+    assert_eq!(b.create_group("Hugo solo".into(), vec![PRIVATE_STRANGER]).await, Err(BackendError::Forbidden("USER_PRIVACY_RESTRICTED".into())));
+    assert_eq!(b.create_group("Fantasma".into(), vec![UserId(99_999)]).await, Err(BackendError::NotFound));
+
+    let mut ev = b.events();
+    let mut with_hugo = two.clone();
+    with_hugo.push(PRIVATE_STRANGER);
+    let r = b.create_group("  Excursión al Moncayo ".into(), with_hugo).await.unwrap();
+    assert_eq!(r, NewGroup { group: FIRST_NEW_GROUP, not_added: vec![PRIVATE_STRANGER] });
+    let Some(BackendEvent::DialogUpserted(d)) = ev.next().await else { panic!("se esperaba la fila nueva") };
+    assert_eq!((d.peer, d.title.as_str()), (PeerRef::Group(FIRST_NEW_GROUP), "Excursión al Moncayo"));
+    let g = b.group(FIRST_NEW_GROUP).await.unwrap();
+    assert_eq!((g.kind, g.member_count), (GroupKind::Basic, 3));
+    assert_eq!(b.history(d.peer, Anchor::Latest, 50).await.unwrap(), vec![]);
+    b.send_text(d.peer, text("¿Quién lleva la tienda?", 5)).await.unwrap();
+    // El siguiente grupo lleva otro id.
+    let r2 = b.create_group("Otro".into(), two).await.unwrap();
+    assert_ne!(r2.group, r.group);
+}
+
+/// `ThreadScope` (vista de un tema) reenvía los dos métodos con implementación por defecto.
+#[tokio::test]
+async fn thread_scope_forwards_new_chat_methods() {
+    let b = Arc::new(mock());
+    let th = ThreadRef { group: FORUM_GROUP, topic: GENERAL_TOPIC };
+    let scope = ThreadScope::new(b, th, Arc::new(std::sync::atomic::AtomicBool::new(true)));
+    assert_eq!(scope.resolve_username("@hugo_prieto").await.unwrap().map(|u| u.id), Some(PRIVATE_STRANGER));
+    assert_eq!(scope.create_group("Desde un tema".into(), vec![UserId(1003)]).await.unwrap().group, FIRST_NEW_GROUP);
+}

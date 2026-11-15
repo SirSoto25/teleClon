@@ -340,6 +340,10 @@ impl ProfileApi for GrammersBackend {
     async fn chat_info(&self, peer: PeerRef) -> BackendResult<ChatInfo> {
         self.inner.act_chat_info(peer).await
     }
+    /// Ver `new_chats.rs`.
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        self.inner.act_resolve(query).await
+    }
 }
 
 #[async_trait]
@@ -474,6 +478,10 @@ impl DialogsApi for GrammersBackend {
     }
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         self.inner.act_leave_chat(peer).await
+    }
+    /// Ver `new_chats.rs`.
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<NewGroup> {
+        self.inner.act_create_group(title, users).await
     }
 }
 

@@ -18,6 +18,8 @@ pub mod forum;
 /// GIFs guardados/buscados y uso local de emojis (panel del compositor).
 pub mod gif;
 pub mod ids;
+/// Crear chats nuevos: `@usuario`/teléfono a resolver (`parse_lookup`) y límites de grupo básico.
+pub mod lookup;
 pub mod model;
 /// Búsqueda dentro de un chat (`SearchQuery`, `SearchFilter`, `SearchPage`; ADR-0012).
 pub mod search;
@@ -34,6 +36,7 @@ pub use file_name::{DEFAULT_FILE_NAME, MAX_FILE_NAME_BYTES, sanitize_file_name, 
 pub use forum::{ForumApi, ForumTopic, GENERAL_TOPIC, TOPIC_COLORS, ThreadRef, ThreadScope, TopicIcon, TopicsOffset, TopicsPage, TopicsQuery, sort_topics};
 pub use gif::{EmojiUse, GIF_MIME, Gif, GifPage, InlineResult};
 pub use ids::*;
+pub use lookup::{BASIC_GROUP_MAX_MEMBERS, GROUP_TITLE_MAX_CHARS, Lookup, parse_lookup, valid_username};
 pub use model::*;
 pub use search::{SearchFilter, SearchPage, SearchQuery, fold, text_matches};
 pub use transfer::{Transfer, TransferId, TransferKind, TransferState, partial_path};

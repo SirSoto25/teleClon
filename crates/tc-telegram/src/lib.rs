@@ -31,6 +31,8 @@ mod gifs;
 mod ids;
 mod media;
 mod net;
+/// Crear chats nuevos: `contacts.resolveUsername`/`resolvePhone` y `messages.createChat` (S36).
+mod new_chats;
 mod peers;
 mod reactions;
 mod search;

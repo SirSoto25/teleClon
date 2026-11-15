@@ -13,6 +13,8 @@ mod dialog_actions;
 mod forum;
 pub mod gifs;
 mod images;
+/// Crear chats nuevos: desconocidos por `@usuario`/teléfono y grupos básicos (S36).
+mod new_chats;
 mod rng;
 mod search;
 /// Subidas y descargas simuladas con progreso, cancelación y fallos inyectables (ADR-0011).
@@ -29,6 +31,7 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::task::JoinHandle;
 
 use crate::rng::Lcg;
+pub use new_chats::{FIRST_NEW_GROUP, PRIVATE_STRANGER, STRANGER};
 pub use forum::{FORUM_BUSY_TOPIC, FORUM_CHAT, FORUM_GROUP};
 pub use transfers::{MAX_STEPS, TransferSim};
 pub use data::{ANIMATED_SET_ID, BIG_CHAT, BIG_CHAT_LEN, ME, SECRET_ID, UNREAD_CHAT, UNREAD_CHAT_COUNT};
@@ -82,6 +85,8 @@ struct State {
     acts: dialog_actions::Acts,
     /// Temas de los grupos foro y a qué tema va cada mensaje (ver `forum.rs`).
     forums: forum::Forums,
+    /// Desconocidos con teléfono, privacidad de grupos y siguiente grupo creado (`new_chats.rs`).
+    dir: new_chats::Directory,
 }
 
 struct Inner {
@@ -113,6 +118,7 @@ impl MockBackend {
         let now = cfg.now.unwrap_or_else(real_now);
         let mut seed = data::build(cfg.seed, now);
         let forums = forum::seed(&mut seed, now, cfg.seed);
+        let dir = new_chats::seed(&mut seed.users);
         let state = State {
             me: seed.me.clone(),
             users: seed.users,
@@ -130,6 +136,7 @@ impl MockBackend {
             emoji: HashMap::new(),
             acts: dialog_actions::Acts::default(),
             forums,
+            dir,
         };
         let (tx, _) = broadcast::channel(1024);
         let (auth_tx, _) = broadcast::channel(64);
@@ -309,7 +316,7 @@ impl Inner {
                     if st.groups.get(&g).is_some_and(|g| g.kind == GroupKind::Channel) {
                         None
                     } else {
-                        let ids: Vec<UserId> = st.users.keys().copied().collect();
+                        let ids: Vec<UserId> = st.users.values().filter(|u| u.is_contact).map(|u| u.id).collect();
                         Some(ids[st.rng.below(ids.len())])
                     }
                 }
@@ -375,6 +382,9 @@ impl ProfileApi for MockBackend {
     }
     async fn chat_info(&self, peer: PeerRef) -> BackendResult<ChatInfo> {
         self.act_chat_info(peer).await
+    }
+    async fn resolve_username(&self, query: &str) -> BackendResult<Option<User>> {
+        self.act_resolve(query).await
     }
 }
 
@@ -467,6 +477,9 @@ impl DialogsApi for MockBackend {
     async fn leave_chat(&self, peer: PeerRef) -> BackendResult<()> {
         self.act_leave_chat(peer).await
     }
+    async fn create_group(&self, title: String, users: Vec<UserId>) -> BackendResult<NewGroup> {
+        self.act_create_group(title, users).await
+    }
 }
 
 #[async_trait]
@@ -474,6 +487,9 @@ impl MessagesApi for MockBackend {
     async fn history(&self, peer: PeerRef, anchor: Anchor, limit: usize) -> BackendResult<Vec<Message>> {
         self.inner.gate().await?;
         let st = self.inner.lock();
+        if st.is_new_private(peer) {
+            return Ok(Vec::new());
+        }
         st.ensure_peer(peer)?;
         let list: &[Message] = st.messages.get(&peer).map_or(&[], Vec::as_slice);
         // Índice del primer mensaje con id >= x.
@@ -511,7 +527,7 @@ impl MessagesApi for MockBackend {
         }
         let (m, d) = {
             let mut st = self.inner.lock();
-            st.ensure_writable(peer)?;
+            st.writable(peer)?;
             if let Some(prev) = st.messages.get(&peer).and_then(|l| l.iter().rev().find(|m| m.random_id == Some(msg.random_id))) {
                 return Ok(prev.clone());
             }
@@ -583,7 +599,7 @@ impl MessagesApi for MockBackend {
             let mut st = self.inner.lock();
             st.ensure_peer(from)?;
             for dest in &to {
-                st.ensure_writable(*dest)?;
+                st.writable(*dest)?;
             }
             let originals: Vec<Message> = st
                 .messages
@@ -682,7 +698,7 @@ impl MediaApi for MockBackend {
         if media.items.is_empty() || media.items.len() != media.random_ids.len() {
             return Err(BackendError::InvalidInput("items"));
         }
-        self.inner.lock().ensure_writable(peer)?;
+        self.inner.lock().writable(peer)?;
         let upload = self.simulate_upload(peer, &media).await?;
         let r = self.commit_media(peer, &media);
         upload.finish(r.as_ref().map(|_| ()).map_err(Clone::clone));
@@ -751,7 +767,7 @@ impl MockBackend {
         let mut events = Vec::new();
         {
             let mut st = self.inner.lock();
-            st.ensure_writable(peer)?;
+            st.writable(peer)?;
             let me = st.me.id;
             for (i, (item, rid)) in media.items.iter().zip(&media.random_ids).enumerate() {
                 let mut m = st.blank_message(peer, true, Some(me));
@@ -808,7 +824,7 @@ impl StickersApi for MockBackend {
         self.inner.gate().await?;
         let (m, d) = {
             let mut st = self.inner.lock();
-            st.ensure_writable(peer)?;
+            st.writable(peer)?;
             let s = st.sets.iter().flat_map(|s| s.stickers.iter()).find(|s| s.id == sticker).cloned().ok_or(BackendError::NotFound)?;
             let me = st.me.id;
             let mut m = st.blank_message(peer, true, Some(me));
@@ -838,7 +854,7 @@ impl StickersApi for MockBackend {
         let gif = gifs::by_id(gif.id).ok_or(BackendError::NotFound)?;
         let (m, d) = {
             let mut st = self.inner.lock();
-            st.ensure_writable(peer)?;
+            st.writable(peer)?;
             let me = st.me.id;
             let mut m = st.blank_message(peer, true, Some(me));
             let ext = if gif.is_real_gif() { "gif" } else { "mp4" };
