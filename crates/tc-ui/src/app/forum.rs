@@ -246,6 +246,21 @@ impl App {
         )
     }
 
+    /// Tras una caída de red: la lista de temas a la vista se pide otra vez y las demás quedan viejas
+    /// (`dialog_unread` vuelve al contador del servidor hasta que se reabran).
+    pub(crate) fn forum_resync(&mut self) -> Task<Msg> {
+        let shown = self.forum.list;
+        for (g, l) in &mut self.forum.topics {
+            if Some(*g) != shown {
+                l.state = LoadState::Loading;
+            }
+        }
+        match shown {
+            Some(g) => self.load_topics(g),
+            None => Task::none(),
+        }
+    }
+
     /// Mensajes de los foros. Ver `view/topics.rs` para la vista.
     pub(crate) fn on_forum(&mut self, m: ForumMsg) -> Task<Msg> {
         match m {

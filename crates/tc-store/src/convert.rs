@@ -343,13 +343,17 @@ pub(crate) fn dialogs_complete_key(archived: bool) -> String {
     format!("cache.dialogs_complete.{}", u8::from(archived))
 }
 
-/// Guarda una página recibida del backend y devuelve los diálogos que cambiaron respecto a la caché.
-pub(crate) fn apply_dialogs(store: &Store, fetched: &[core::Dialog], page: core::DialogsPage) -> Result<Vec<core::Dialog>> {
+/// Guarda una página recibida del backend y devuelve los diálogos que cambiaron respecto a la caché
+/// **o** a lo que ya se sirvió a la UI (`served`): la base puede haberse puesto al día entre medias
+/// (un `ReadInbox` persistido) y la UI seguiría con el valor viejo si solo se comparase con la base.
+pub(crate) fn apply_dialogs(store: &Store, fetched: &[core::Dialog], page: core::DialogsPage, served: &[core::Dialog]) -> Result<Vec<core::Dialog>> {
     let mut changed = Vec::new();
     for d in fetched {
         let before = load_dialog_by_peer(store, d.peer)?;
         persist_dialog(store, d)?;
-        if before != load_dialog_by_peer(store, d.peer)? {
+        let after = load_dialog_by_peer(store, d.peer)?;
+        let shown = served.iter().find(|s| s.peer == d.peer);
+        if before != after || shown.is_some_and(|s| Some(s) != after.as_ref()) {
             changed.push(d.clone());
         }
     }
@@ -690,5 +694,43 @@ mod sticker_json_tests {
         // Filas antiguas, sin referencia: el sticker sigue leyéndose.
         let old = core::Sticker { file: None, ..s };
         assert_eq!(decode_sticker(&encode_sticker(&old)), Some(old));
+    }
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::*;
+
+    fn row(unread: u32) -> core::Dialog {
+        core::Dialog {
+            peer: PeerRef::User(UserId(42)),
+            title: "Héctor".into(),
+            last_message: None,
+            unread_count: unread,
+            unread_mentions: 0,
+            pinned_order: None,
+            archived: false,
+            muted: false,
+            draft: None,
+            activity: core::Timestamp(10),
+            read_outbox_max_id: MsgId(0),
+            read_inbox_max_id: MsgId(0),
+            photo: None,
+            unread_mark: false,
+        }
+    }
+
+    /// Carrera al arrancar: la UI recibió la fila vieja (23) y, antes del refresco, un evento ya dejó
+    /// la base al día (0). El refresco (0) no cambia la base, pero sí lo que se sirvió: se anuncia.
+    #[test]
+    fn el_refresco_anuncia_lo_que_difiere_de_lo_servido_aunque_la_base_ya_este_al_dia() {
+        let s = Store::open_in_memory().unwrap();
+        let page = core::DialogsPage { offset: 0, limit: 10, archived: false };
+        persist_dialog(&s, &row(0)).unwrap();
+        let served = vec![row(23)];
+        let changed = apply_dialogs(&s, &[row(0)], page, &served).unwrap();
+        assert_eq!(changed.iter().map(|d| d.unread_count).collect::<Vec<_>>(), vec![0]);
+        // Igual en base y en lo servido: nada que anunciar.
+        assert!(apply_dialogs(&s, &[row(0)], page, &[row(0)]).unwrap().is_empty());
     }
 }

@@ -409,6 +409,11 @@ pub struct App {
     pub list_viewport: f32,
     pub conv: Option<Conversation>,
     pub connection: ConnectionState,
+    /// Hubo una caída de red («sin red») desde la última vez que se estuvo en línea: al volver, la
+    /// lista se vuelve a pedir (`getDifference` puede no traer lo leído en otros dispositivos).
+    pub(crate) was_offline: bool,
+    /// Veces que se ha vuelto a pedir la lista al recuperar la red (para las pruebas).
+    pub resyncs: u32,
     pub typing: HashMap<PeerRef, (UserId, Instant)>,
     pub composer: text_editor::Content,
     pub compose: Compose,
@@ -530,6 +535,8 @@ impl App {
             list_viewport: 800.0,
             conv: None,
             connection: ConnectionState::Online,
+            was_offline: false,
+            resyncs: 0,
             typing: HashMap::new(),
             composer: text_editor::Content::new(),
             compose: Compose::Normal,
@@ -903,6 +910,35 @@ impl App {
             None => self.dialogs.push(d),
         }
         sort_dialogs(&mut self.dialogs);
+    }
+
+    /// `ReadInbox` (leído aquí o en otro dispositivo): avanza lo leído de la fila y, si llega hasta
+    /// su último mensaje, la pone a cero. No depende de que detrás venga un `DialogUpserted` (no llega
+    /// si el backend no tenía la fila cargada); si viene, manda él (trae el contador exacto). En un
+    /// foro solo es el General: el total del grupo lo trae la fila.
+    fn apply_read_inbox(&mut self, peer: PeerRef, max_id: MsgId) {
+        if self.is_forum(peer) {
+            return;
+        }
+        if let Some(d) = self.dialogs.iter_mut().find(|d| d.peer == peer)
+            && max_id > d.read_inbox_max_id
+        {
+            d.read_inbox_max_id = max_id;
+            if d.last_message.as_ref().is_some_and(|l| l.id <= max_id) {
+                d.unread_count = 0;
+            }
+        }
+    }
+
+    /// La red vuelve tras una caída: `getDifference` puede no traer lo leído en otros dispositivos
+    /// (diferencia demasiado larga), así que la lista (y los temas a la vista) se piden otra vez.
+    fn resync_after_outage(&mut self) -> Task<Msg> {
+        if self.phase != Phase::Main || self.dialogs_state != LoadState::Ready {
+            return Task::none();
+        }
+        self.resyncs += 1;
+        let archived = if self.chat_actions.show_archived { self.load_archived() } else { Task::none() };
+        Task::batch([self.load_dialogs(), archived, self.forum_resync()])
     }
 
     fn mark_read_task(&self) -> Task<Msg> {
@@ -1674,7 +1710,15 @@ impl App {
         };
         match ev {
             BackendEvent::Connection(s) => {
+                let back = s == ConnectionState::Online && self.was_offline;
+                if s == ConnectionState::Offline {
+                    self.was_offline = true;
+                }
                 self.connection = s;
+                if back {
+                    self.was_offline = false;
+                    return self.resync_after_outage();
+                }
                 Task::none()
             }
             BackendEvent::DialogUpserted(d) => {
@@ -1737,7 +1781,10 @@ impl App {
                 self.toast(error_text(&error), true);
                 Task::none()
             }
-            BackendEvent::ReadInbox { .. } => Task::none(),
+            BackendEvent::ReadInbox { peer, max_id } => {
+                self.apply_read_inbox(peer, max_id);
+                Task::none()
+            }
             BackendEvent::ReadOutbox { peer, max_id } => {
                 if let Some(d) = self.dialogs.iter_mut().find(|d| d.peer == peer) {
                     d.read_outbox_max_id = d.read_outbox_max_id.max(max_id);

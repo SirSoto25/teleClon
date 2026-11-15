@@ -134,6 +134,89 @@ impl Inner {
         Ok(())
     }
 
+    /// Vuelve a pedir filas concretas (`messages.getPeerDialogs`) y las anuncia con los contadores
+    /// del servidor (no leídos, menciones, marca, último leído). Para lo que no se puede aplicar a
+    /// partir de un update: chat sin cargar, menciones leídas en otro dispositivo, tema leído…
+    /// No toca el orden de las listas paginadas (`DialogList`), igual que un mensaje nuevo.
+    pub(crate) async fn refresh_peer_dialogs(&self, peers: &[PeerRef]) -> BackendResult<()> {
+        let inputs: Vec<tl::enums::InputDialogPeer> = peers
+            .iter()
+            .filter(|p| !matches!(p, PeerRef::Secret(_)))
+            .filter_map(|p| self.input_peer(*p).ok())
+            .map(|peer| tl::types::InputDialogPeer { peer }.into())
+            .collect();
+        for chunk in inputs.chunks(100) {
+            let tl::enums::messages::PeerDialogs::Dialogs(r) = self.rpc(&tl::functions::messages::GetPeerDialogs { peers: chunk.to_vec() }).await?;
+            self.ingest(&r.users, &r.chats);
+            let rows = {
+                let mut c = self.cache();
+                let mut tops: HashMap<(PeerRef, i32), Message> = HashMap::new();
+                for m in &r.messages {
+                    if let Some(m) = c.message(m) {
+                        tops.insert((m.peer, m.id.0), m);
+                    }
+                }
+                let next_pin = c.dialogs.values().filter_map(|d| d.pinned_order).max().map_or(0, |m| m + 1);
+                let mut rows = Vec::new();
+                for d in &r.dialogs {
+                    let tl::enums::Dialog::Dialog(d) = d else { continue };
+                    let peer = peer_from_tl(&d.peer);
+                    let old = c.dialogs.get(&peer);
+                    let order = old.and_then(|o| o.pinned_order).or(Some(next_pin));
+                    let mut last = tops.get(&(peer, d.top_message)).cloned();
+                    // Si aquí ya se conoce uno más nuevo (llegó mientras tanto), se conserva.
+                    if let Some(o) = old.and_then(|o| o.last_message.clone())
+                        && last.as_ref().is_none_or(|l| l.id < o.id)
+                    {
+                        last = Some(o);
+                    }
+                    let row = {
+                        let ctx = DialogCtx { peers: &c.peers, me: c.me, now: now_secs() };
+                        dialog_from_tl(d, last, order, d.folder_id == Some(1), &ctx)
+                    };
+                    c.dialogs.insert(peer, row.clone());
+                    rows.push(row);
+                }
+                rows
+            };
+            self.emit_all(rows.into_iter().map(BackendEvent::DialogUpserted).collect());
+        }
+        Ok(())
+    }
+
+    /// Lo que pidió el bombeo de updates (`events::Applied::refresh*`): primero los temas, luego las
+    /// filas. Los fallos solo se registran (el siguiente refresco o `getDialogs` lo arreglará).
+    pub(crate) async fn refresh_from_server(&self, peers: Vec<PeerRef>, topics: Vec<ThreadRef>) {
+        let mut by_group: HashMap<GroupId, Vec<MsgId>> = HashMap::new();
+        for t in topics {
+            by_group.entry(t.group).or_default().push(t.topic);
+        }
+        for (group, ids) in by_group {
+            if let Err(e) = self.refresh_topics(group, ids).await {
+                tracing::debug!(error = %e, "no se pudieron refrescar los temas");
+            }
+        }
+        if !peers.is_empty()
+            && let Err(e) = self.refresh_peer_dialogs(&peers).await
+        {
+            tracing::debug!(error = %e, "no se pudieron refrescar las filas");
+        }
+    }
+
+    /// Marca como vistas todas las menciones del chat (o del tema `top`) en el servidor
+    /// (`messages.readMentions`, por tandas como `deleteHistory`). `readHistory` no las quita.
+    pub(crate) async fn read_mentions(&self, peer: PeerRef, top: Option<MsgId>) -> BackendResult<()> {
+        let input = self.input_peer(peer)?;
+        for _ in 0..16 {
+            let req = tl::functions::messages::ReadMentions { peer: input.clone(), top_msg_id: top.map(|t| t.0) };
+            let tl::enums::messages::AffectedHistory::History(h) = self.rpc(&req).await?;
+            if h.offset <= 0 {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
     /// Envío común: registra el `random_id`, llama y saca el mensaje confirmado.
     pub(crate) async fn send_and_confirm(
         &self,
@@ -677,6 +760,15 @@ impl MessagesApi for GrammersBackend {
         if let PeerRef::Secret(id) = peer {
             return self.inner.secret_mark_read(id, max_id).await;
         }
+        // ¿Se lee hasta el final? (`max_id` 0 = todo). Entonces también las menciones, salvo en un
+        // foro, donde esto es solo el General (las de cada tema van con `mark_topic_read`).
+        let (to_end, mentions) = {
+            let c = self.inner.cache();
+            let d = c.dialogs.get(&peer);
+            let to_end = max_id.0 == 0 || d.and_then(|d| d.last_message.as_ref()).is_none_or(|l| l.id <= max_id);
+            let forum = matches!(peer, PeerRef::Group(g) if crate::forum::is_forum(&c, g));
+            (to_end, to_end && !forum && d.is_some_and(|d| d.unread_mentions > 0))
+        };
         match channel_of(peer) {
             Some(ch) => {
                 let input = self.inner.cache().peers.input_channel(ch, &self.inner.net.session)?;
@@ -687,11 +779,22 @@ impl MessagesApi for GrammersBackend {
                 self.inner.rpc(&tl::functions::messages::ReadHistory { peer: input, max_id: max_id.0 }).await?;
             }
         }
+        let mentions_read = mentions
+            && match self.inner.read_mentions(peer, None).await {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::warn!(error = %e, "no se pudieron marcar las menciones como vistas");
+                    false
+                }
+            };
         self.inner.emit(BackendEvent::ReadInbox { peer, max_id });
         self.inner.dialog_changed(peer, |d| {
             d.read_inbox_max_id = d.read_inbox_max_id.max(max_id);
-            if d.last_message.as_ref().is_none_or(|l| l.id <= max_id) {
+            if to_end {
                 d.unread_count = 0;
+            }
+            if mentions_read {
+                d.unread_mentions = 0;
             }
         });
         Ok(())

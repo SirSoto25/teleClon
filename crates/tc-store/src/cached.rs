@@ -108,10 +108,11 @@ impl<B: ChatBackend> Shared<B> {
         }
     }
 
-    async fn refresh_dialogs(self: &Arc<Self>, page: DialogsPage, announce: bool) -> BackendResult<Vec<Dialog>> {
+    /// `served`: lo que la UI ya recibió de la caché para esta página (se anuncia lo que difiera).
+    async fn refresh_dialogs(self: &Arc<Self>, page: DialogsPage, announce: bool, served: Vec<Dialog>) -> BackendResult<Vec<Dialog>> {
         let fetched = self.inner.dialogs(page).await?;
         let to_store = fetched.clone();
-        let changed = self.db(move |s| cv::apply_dialogs(s, &to_store, page)).await?;
+        let changed = self.db(move |s| cv::apply_dialogs(s, &to_store, page, &served)).await?;
         if announce {
             self.emit(changed.into_iter().map(BackendEvent::DialogUpserted).collect());
         }
@@ -334,7 +335,7 @@ impl<B: ChatBackend> CachedBackend<B> {
 
     /// Pide la página al backend, la guarda y la devuelve (sin pasar por la caché).
     pub async fn refresh_dialogs(&self, page: DialogsPage) -> BackendResult<Vec<Dialog>> {
-        self.shared.refresh_dialogs(page, true).await
+        self.shared.refresh_dialogs(page, true, Vec::new()).await
     }
 
     /// Pide la página de historial al backend, la guarda y la devuelve (sin pasar por la caché).
@@ -442,14 +443,15 @@ impl<B: ChatBackend> DialogsApi for CachedBackend<B> {
             return Ok(Vec::new());
         }
         if !cached.is_empty() && (cached.len() >= page.limit || complete) {
+            let served = cached.clone();
             self.shared.spawn_bg(|sh| async move {
-                if let Err(e) = sh.refresh_dialogs(page, true).await {
+                if let Err(e) = sh.refresh_dialogs(page, true, served).await {
                     tracing::debug!(error = %e, "refresco de diálogos en segundo plano fallido");
                 }
             });
             return Ok(cached);
         }
-        match self.shared.refresh_dialogs(page, false).await {
+        match self.shared.refresh_dialogs(page, false, Vec::new()).await {
             Ok(v) => Ok(v),
             Err(e) if is_transient(&e) && !cached.is_empty() => Ok(cached),
             Err(e) => Err(e),

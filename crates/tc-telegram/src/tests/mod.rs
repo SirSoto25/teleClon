@@ -9,6 +9,7 @@ mod gifs;
 mod mapping;
 mod media;
 mod new_chats;
+mod read_sync;
 mod search;
 mod secret;
 mod stickers_reactions;

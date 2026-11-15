@@ -96,7 +96,9 @@ impl Cache {
         }
         if m.outgoing {
             d.draft = None;
-        } else {
+        } else if m.id > d.read_inbox_max_id {
+            // Lo ya leído (en otro dispositivo o desde aquí) no cuenta: `getDifference` vuelve a
+            // entregar mensajes ya leídos, y su lectura llega antes que ellos en el mismo lote.
             d.unread_count += 1;
         }
         d.clone()
@@ -132,6 +134,25 @@ fn typing_of(a: &tl::enums::SendMessageAction) -> Option<bool> {
 pub struct Applied {
     pub events: Vec<BackendEvent>,
     pub login_token: bool,
+    /// Filas que hay que volver a pedir al servidor (`messages.getPeerDialogs`): su lectura no se
+    /// puede aplicar aquí (chat sin cargar, menciones leídas, tema de foro leído…). Ver `lib.rs`.
+    pub refresh: Vec<PeerRef>,
+    /// Temas de foro que hay que volver a pedir (`messages.getForumTopicsByID`).
+    pub refresh_topics: Vec<ThreadRef>,
+}
+
+impl Applied {
+    pub(crate) fn refresh_dialog(&mut self, peer: PeerRef) {
+        if !matches!(peer, PeerRef::Secret(_)) && !self.refresh.contains(&peer) {
+            self.refresh.push(peer);
+        }
+    }
+
+    pub(crate) fn refresh_topic(&mut self, t: ThreadRef) {
+        if !self.refresh_topics.contains(&t) {
+            self.refresh_topics.push(t);
+        }
+    }
 }
 
 /// Aplica un update (los usuarios/chats del lote ya deben estar en `cache.peers`).
@@ -187,8 +208,51 @@ pub fn apply_update(cache: &mut Cache, u: &tl::enums::Update, now: i64, out: &mu
             let peer = PeerRef::Group(channel_group(d.channel_id));
             deleted(cache, peer, d.messages.iter().map(|i| MsgId(*i)).collect(), ev);
         }
-        U::ReadHistoryInbox(r) => read_inbox(cache, peer_from_tl(&r.peer), r.max_id, r.still_unread_count, ev),
-        U::ReadChannelInbox(r) => read_inbox(cache, PeerRef::Group(channel_group(r.channel_id)), r.max_id, r.still_unread_count, ev),
+        U::ReadHistoryInbox(r) => {
+            let peer = peer_from_tl(&r.peer);
+            if r.top_msg_id.is_some() {
+                // Lectura de un hilo (no de todo el chat): el contador del chat se pide al servidor.
+                ev.push(BackendEvent::ReadInbox { peer, max_id: MsgId(r.max_id) });
+                out.refresh_dialog(peer);
+            } else {
+                read_inbox(cache, peer, r.max_id, r.still_unread_count, out);
+            }
+        }
+        U::ReadChannelInbox(r) => read_inbox(cache, PeerRef::Group(channel_group(r.channel_id)), r.max_id, r.still_unread_count, out),
+        // Marca «no leído» puesta o quitada en otro dispositivo.
+        U::DialogUnreadMark(m) => {
+            if let (tl::enums::DialogPeer::Peer(p), None) = (&m.peer, &m.saved_peer_id) {
+                let peer = peer_from_tl(&p.peer);
+                match cache.with_dialog(peer, |d| d.unread_mark = m.unread) {
+                    Some(d) => out.events.push(BackendEvent::DialogUpserted(d)),
+                    None => out.refresh_dialog(peer),
+                }
+            }
+        }
+        // Contenido leído (menciones, notas de voz…) en otro dispositivo: el contador de menciones
+        // solo lo sabe el servidor (no se sabe qué ids eran menciones).
+        U::ReadMessagesContents(r) => {
+            let mut peers: Vec<PeerRef> = r.messages.iter().filter_map(|id| cache.msg_peer.get(id).copied()).collect();
+            peers.sort();
+            peers.dedup();
+            for p in peers {
+                if cache.dialogs.get(&p).is_some_and(|d| d.unread_mentions > 0) {
+                    out.refresh_dialog(p);
+                }
+            }
+        }
+        U::ChannelReadMessagesContents(r) => {
+            if r.saved_peer_id.is_none() {
+                let g = channel_group(r.channel_id);
+                let peer = PeerRef::Group(g);
+                if cache.dialogs.get(&peer).is_none_or(|d| d.unread_mentions > 0) {
+                    out.refresh_dialog(peer);
+                }
+                if crate::forum::is_forum(cache, g) {
+                    out.refresh_topic(ThreadRef { group: g, topic: r.top_msg_id.map_or(GENERAL_TOPIC, MsgId) });
+                }
+            }
+        }
         U::ReadHistoryOutbox(r) => read_outbox(cache, peer_from_tl(&r.peer), r.max_id, ev),
         U::ReadChannelOutbox(r) => read_outbox(cache, PeerRef::Group(channel_group(r.channel_id)), r.max_id, ev),
         U::UserTyping(t) => {
@@ -253,7 +317,7 @@ pub fn apply_update(cache: &mut Cache, u: &tl::enums::Update, now: i64, out: &mu
         U::MessageId(m) => cache.assign(m.random_id, m.id),
         U::LoginToken => out.login_token = true,
         other => {
-            crate::forum::apply_update(cache, other, ev);
+            crate::forum::apply_update(cache, other, out);
         }
     }
 }
@@ -274,13 +338,26 @@ pub(crate) fn deleted(cache: &mut Cache, peer: PeerRef, ids: Vec<MsgId>, ev: &mu
     }
 }
 
-fn read_inbox(cache: &mut Cache, peer: PeerRef, max_id: i32, still_unread: i32, ev: &mut Vec<BackendEvent>) {
-    ev.push(BackendEvent::ReadInbox { peer, max_id: MsgId(max_id) });
-    if let Some(d) = cache.with_dialog(peer, |d| {
-        d.unread_count = still_unread.max(0) as u32;
-        d.read_inbox_max_id = d.read_inbox_max_id.max(MsgId(max_id));
-    }) {
-        ev.push(BackendEvent::DialogUpserted(d));
+/// `updateReadHistoryInbox` / `updateReadChannelInbox`: el servidor dice cuántos quedan sin leer.
+/// Una lectura más antigua que la conocida (repetida por `getDifference`) no pisa el contador; un
+/// chat sin cargar se pide entero; y si tenía menciones, se refresca (leerlo puede haberlas visto).
+fn read_inbox(cache: &mut Cache, peer: PeerRef, max_id: i32, still_unread: i32, out: &mut Applied) {
+    let max_id = MsgId(max_id);
+    out.events.push(BackendEvent::ReadInbox { peer, max_id });
+    let d = cache.with_dialog(peer, |d| {
+        if max_id >= d.read_inbox_max_id {
+            d.unread_count = still_unread.max(0) as u32;
+            d.read_inbox_max_id = max_id;
+        }
+    });
+    match d {
+        Some(d) => {
+            if d.unread_mentions > 0 {
+                out.refresh_dialog(peer);
+            }
+            out.events.push(BackendEvent::DialogUpserted(d));
+        }
+        None => out.refresh_dialog(peer),
     }
 }
 

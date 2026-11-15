@@ -57,6 +57,8 @@ mod tests_reading;
 #[cfg(test)]
 mod tests_forum;
 #[cfg(test)]
+mod tests_read_sync;
+#[cfg(test)]
 mod tests_sticker_anim;
 #[cfg(test)]
 mod tests_qa;

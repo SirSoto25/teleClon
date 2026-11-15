@@ -73,6 +73,8 @@ pub type UpdateBatch = (Vec<tl::enums::Update>, Vec<tl::enums::User>, Vec<tl::en
 #[async_trait]
 pub trait UpdateSource: Send {
     async fn next_batch(&mut self) -> Result<UpdateBatch, InvocationError>;
+    /// Guarda en la sesión el estado de updates (pts/qts/fecha/canales) ya aplicado.
+    async fn sync_state(&mut self) {}
 }
 
 #[async_trait]
@@ -80,6 +82,14 @@ impl UpdateSource for UpdatesReceiver {
     async fn next_batch(&mut self) -> Result<UpdateBatch, InvocationError> {
         let (ups, users, chats) = self.next().await?;
         Ok((ups.into_iter().map(|(u, _state)| u).collect(), users, chats))
+    }
+
+    /// grammers no lo hace solo: sin esto la sesión se queda con el estado del primer inicio de
+    /// sesión y cada arranque con `catch_up` vuelve a entregar todo lo ya visto.
+    async fn sync_state(&mut self) {
+        if let Err(e) = self.sync_update_state().await {
+            tracing::warn!(error = %e, "no se pudo guardar el estado de updates");
+        }
     }
 }
 
@@ -409,8 +419,14 @@ async fn pump(inner: Arc<Inner>, feed: Feed) {
     run_source(inner, source).await;
 }
 
+/// Cada cuánto, como mucho, se copia el estado de updates a la sesión (que el `persister` guarda en el
+/// llavero con su propio retardo). Lo que quede sin guardar se repite al arrancar, sin efecto en los
+/// contadores (`events::Cache::bump` no cuenta lo ya leído).
+const STATE_SYNC_EVERY: Duration = Duration::from_secs(5);
+
 pub(crate) async fn run_source(inner: Arc<Inner>, mut source: Box<dyn UpdateSource>) {
     let mut wait = inner.net.cfg.network_backoff;
+    let mut synced_at: Option<tokio::time::Instant> = None;
     loop {
         match source.next_batch().await {
             Ok((ups, users, chats)) => {
@@ -422,8 +438,17 @@ pub(crate) async fn run_source(inner: Arc<Inner>, mut source: Box<dyn UpdateSour
                     inner.qr_wake.notify_one();
                 }
                 inner.emit_all(applied.events);
+                if !applied.refresh.is_empty() || !applied.refresh_topics.is_empty() {
+                    // Fuera del bombeo: no frena los updates siguientes.
+                    let inner = Arc::clone(&inner);
+                    tokio::spawn(async move { inner.refresh_from_server(applied.refresh, applied.refresh_topics).await });
+                }
                 if !secret_ups.is_empty() {
                     inner.apply_secret_updates(secret_ups).await;
+                }
+                if synced_at.is_none_or(|t| t.elapsed() >= STATE_SYNC_EVERY) {
+                    source.sync_state().await;
+                    synced_at = Some(tokio::time::Instant::now());
                 }
             }
             Err(e) if is_session_gone(&e) => {

@@ -58,8 +58,8 @@ Menú contextual de mensaje,message actions,must,yes,yes,"clic derecho/⋯: reac
 Reacciones con emoji (poner y quitar),reactions,must,yes,partial,"[sin real] reacciones permitidas por chat (getAvailableReactions ∩ ChatFull), sin Premium, optimista con reversión (tc-telegram reactions.rs, tc-ui app/reacts.rs, tests_reactions.rs); el arreglo tras PREMIUM_ACCOUNT_REQUIRED no se reprobó"
 Reacciones personalizadas premium,reactions,could,yes,skip,Premium fuera del alcance
 Búsqueda global (chats contactos mensajes),search,must,yes,partial,[incompleto] solo filtra la lista de chats por nombre (tc-ui Msg::SearchChanged); FTS5 en tc-store/messages.rs sin UI; sin búsqueda en servidor
-Búsqueda dentro de un chat,search,must,yes,partial,"[sin real] Ctrl+F, messages.search, filtros, resaltado y salto; tc-ui app/find.rs; ADR-0012"
-Filtros de búsqueda por tipo de medio,search,should,yes,partial,[sin real] fotos/vídeos/archivos/enlaces/audio en la barra de búsqueda del chat
+Búsqueda dentro de un chat,search,must,yes,yes,"VERIFICADO REAL (2026-11-15): Ctrl+F, messages.search, resaltado de la frase, salto; tc-ui app/find.rs; ADR-0012"
+Filtros de búsqueda por tipo de medio,search,should,yes,yes,VERIFICADO REAL (2026-11-15): fotos/vídeos/archivos/enlaces/voz en la barra de búsqueda del chat
 Búsqueda por fecha,search,could,yes,no,
 Info de usuario/perfil,profile,must,yes,partial,"[incompleto][sin real] «Información» del menú con about/usuario/teléfono/bloqueado (ChatInfo, getFullUser); sin pantalla S24 completa"
 Info de grupo/canal con miembros,profile,should,yes,partial,[incompleto][sin real] ChatInfo con descripción y número de miembros; sin lista de miembros

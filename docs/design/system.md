@@ -473,7 +473,12 @@ panel intermedio dejaría la conversación por debajo de su ancho cómodo en por
 «grupo → tema → atrás» es la misma en ancha y estrecha (una sola pila, sin estados distintos por ancho).
 - **Fila del foro en la lista de chats**: icono `hash` 16 `text-muted` delante del nombre (no solo color); el contador es la
   suma de los no leídos de sus temas (cuando la lista de temas está cargada; si no, el de la red). Seleccionada mientras
-  su lista de temas o uno de sus temas está abierto.
+  su lista de temas o uno de sus temas está abierto. Tras una caída de red, las listas de temas que no están a la vista
+  se dan por viejas y la fila vuelve al contador de la red hasta que se reabren.
+- **Sincronización de no leídos con otros dispositivos** (2026-11-15): la insignia de una fila baja con lo leído en otro
+  dispositivo aunque el backend no traiga la fila entera (`ReadInbox` hasta su último mensaje la pone a 0; a medias solo
+  avanza lo leído y espera la fila del servidor). En un foro `ReadInbox` es solo el General y no toca el total. Al volver
+  la red tras «sin red», la lista de chats (y la de archivados si está abierta, y los temas a la vista) se pide otra vez.
 - **Cabecera de la lista** (alto `HEADER_HEIGHT`): ← volver a los chats (solo en estrecho) · avatar md del grupo · `hash` +
   nombre en `title` · «N temas · M miembros» en `meta` · botón «+» (nuevo tema) a la derecha. Debajo, el buscador de temas
   (campo hundido de 40 px como el de la lista de chats, filtro local y búsqueda en el servidor si la lista no está entera).
@@ -603,6 +608,7 @@ del portal XDG), densidad (cómoda | compacta), escala de texto, fondo del chat 
 | --- | --- | --- |
 | 2026-11-06 | 1.0.0 | Creación: dirección Brasa, paletas OKLCH, escalas, muelles, componentes. |
 | 2026-11-09 | 1.0.2 | Alineación tras la prueba real: columna de conversación compartida por cabecera, mensajes, «ir al final», aviso y compositor (§7); rejilla fija de la fila de lista con columna derecha de 60 px, líneas de 20 px, elipsis por ancho medido y check delante de la vista previa (§8.2); hora en línea a la línea de base del texto y reglas de avatar de grupo (§8.4); marca provisional «P» (§8.1); plegado de letras «de estilo» Unicode en nombres y vistas previas (§3). Sin cambios de tokens de color. |
+| 2026-11-15 | 1.0.10 | §8.10: sincronización de no leídos con otros dispositivos (insignias de la lista y del raíl, foros) y recarga de la lista al volver la red. Sin cambios visuales ni de tokens. |
 | 2026-11-15 | 1.0.9 | §8.15 «Nuevo chat» (S36): botón en la cabecera de la lista, pestañas Mensaje/Grupo, filtro de contactos, búsqueda de `@usuario`/teléfono solo a petición, creación de grupo básico con sus errores. Reutiliza `pencil-simple`, `plus`, `filter_chip` y `option_row`; sin tokens nuevos. |
 | 2026-11-14 | 1.0.8 | §8.14 notificaciones de escritorio: contenido del aviso, cuándo no avisa, botón «Avisos» en el raíl y diálogo de ajustes (S28). Reutiliza `bell` y `filter_chip`; sin tokens nuevos. |
 | 2026-11-14 | 1.0.7 | §8.13 búsqueda dentro del chat: lupa y `Ctrl+F`, barra en lugar de la cabecera con contador y flechas, chips de tipo, estados, resaltado del término (alfa `selection`) y banda del resultado (alfa `highlight`). Flecha arriba = `caret-down` girado; sin tokens nuevos. |

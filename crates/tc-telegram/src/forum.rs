@@ -155,8 +155,9 @@ pub(crate) fn route_new_message(cache: &mut Cache, raw: &tl::enums::Message, ev:
 }
 
 /// Updates propios de los foros que no son mensajes. Devuelve `true` si lo ha tratado.
-pub(crate) fn apply_update(cache: &mut Cache, u: &tl::enums::Update, ev: &mut Vec<BackendEvent>) -> bool {
+pub(crate) fn apply_update(cache: &mut Cache, u: &tl::enums::Update, out: &mut crate::events::Applied) -> bool {
     use tl::enums::Update as U;
+    let ev = &mut out.events;
     match u {
         U::ReadChannelDiscussionInbox(r) => {
             let g = channel_group(r.channel_id);
@@ -173,6 +174,10 @@ pub(crate) fn apply_update(cache: &mut Cache, u: &tl::enums::Update, ev: &mut Ve
                 }
                 None => ev.push(BackendEvent::ForumTopicsChanged { group: g }),
             }
+            // Leído en otro dispositivo: el resto del tema (lectura a medias, menciones) y el contador
+            // del grupo en la lista solo los sabe el servidor.
+            out.refresh_topic(ThreadRef { group: g, topic: MsgId(r.top_msg_id) });
+            out.refresh_dialog(PeerRef::Group(g));
             true
         }
         U::PinnedForumTopic(p) => {
@@ -237,6 +242,16 @@ impl Inner {
         if let Some(t) = t {
             self.emit(BackendEvent::ForumTopicUpserted(t));
         }
+    }
+
+    /// Vuelve a pedir temas concretos (`getForumTopicsByID`) y los anuncia con los contadores del
+    /// servidor (lectura en otro dispositivo, menciones).
+    pub(crate) async fn refresh_topics(&self, group: GroupId, ids: Vec<MsgId>) -> BackendResult<()> {
+        let peer = self.input_peer(PeerRef::Group(group))?;
+        let r = self.rpc(&tl::functions::messages::GetForumTopicsById { peer, topics: ids.iter().map(|i| i.0).collect() }).await?;
+        let (topics, _) = self.ingest_topics(group, r);
+        self.emit_all(topics.into_iter().map(BackendEvent::ForumTopicUpserted).collect());
+        Ok(())
     }
 
     fn apply_forum_updates(&self, r: tl::enums::Updates) {
@@ -324,13 +339,35 @@ impl ForumApi for GrammersBackend {
 
     async fn mark_topic_read(&self, thread: ThreadRef, max_id: MsgId) -> BackendResult<()> {
         let peer = self.inner.input_peer(thread.peer())?;
+        // Hasta el final del tema y con menciones: también se quitan en el servidor (`readDiscussion`
+        // no lo hace y volverían con la lista de temas).
+        let mentions = self.inner.cache().forums.get(&thread.group).and_then(|m| m.get(&thread.topic.0)).is_some_and(|t| {
+            t.unread_mentions > 0 && t.last_message.as_ref().is_none_or(|l| l.id <= max_id)
+        });
         self.inner.rpc(&tl::functions::messages::ReadDiscussion { peer, msg_id: thread.topic.0, read_max_id: max_id.0 }).await?;
+        let mentions_read = mentions
+            && match self.inner.read_mentions(thread.peer(), Some(thread.topic)).await {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::warn!(error = %e, "no se pudieron marcar las menciones del tema como vistas");
+                    false
+                }
+            };
         self.inner.topic_changed(thread, |t| {
             t.read_inbox_max_id = t.read_inbox_max_id.max(max_id);
             if t.last_message.as_ref().is_none_or(|l| l.id <= t.read_inbox_max_id) {
                 t.unread_count = 0;
             }
+            if mentions_read {
+                t.unread_mentions = 0;
+            }
         });
+        // El contador del grupo en la lista (suma de los temas) solo lo sabe el servidor: si la fila
+        // está cargada, se vuelve a pedir en segundo plano.
+        if self.inner.cache().dialogs.contains_key(&thread.peer()) {
+            let inner = std::sync::Arc::clone(&self.inner);
+            tokio::spawn(async move { inner.refresh_from_server(vec![thread.peer()], Vec::new()).await });
+        }
         Ok(())
     }
 
