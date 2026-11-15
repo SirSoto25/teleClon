@@ -57,6 +57,8 @@ fn load_topic(s: &Store, r: TopicRow) -> StoreResult<ForumTopic> {
         closed: r.closed,
         hidden: r.hidden,
         my: r.my,
+        // El silencio por tema no se guarda: sin red, el tema hereda el del foro.
+        muted: None,
     })
 }
 

@@ -79,6 +79,12 @@ pub(crate) fn topic_of(m: &tl::enums::Message) -> MsgId {
     }
 }
 
+/// Silencio propio de un tema: `None` si no fija `mute_until` (hereda el del foro).
+pub(crate) fn topic_muted(n: &tl::enums::PeerNotifySettings, now: i64) -> Option<bool> {
+    let tl::enums::PeerNotifySettings::Settings(n) = n;
+    n.mute_until.map(|t| i64::from(t) > now)
+}
+
 fn topic_from_tl(t: &tl::types::ForumTopic, group: GroupId, last: Option<Message>) -> ForumTopic {
     ForumTopic {
         group,
@@ -95,6 +101,7 @@ fn topic_from_tl(t: &tl::types::ForumTopic, group: GroupId, last: Option<Message
         closed: t.closed,
         hidden: t.hidden,
         my: t.my,
+        muted: topic_muted(&t.notify_settings, crate::now_secs()),
     }
 }
 

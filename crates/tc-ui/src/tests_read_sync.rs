@@ -57,7 +57,7 @@ async fn read_inbox_en_un_foro_no_pone_a_cero_todo_el_grupo() {
 }
 
 #[tokio::test]
-async fn al_volver_la_red_se_vuelve_a_pedir_la_lista_y_los_temas_quedan_viejos() {
+async fn al_volver_la_red_se_vuelve_a_pedir_la_lista_y_los_temas_en_segundo_plano() {
     let (mut app, backend) = boot().await;
     let _ = app.update(Msg::GroupLoaded(backend.group(FORUM_GROUP).await));
     let page = backend.forum_topics(FORUM_GROUP, TopicsQuery::first(50)).await;
@@ -73,8 +73,11 @@ async fn al_volver_la_red_se_vuelve_a_pedir_la_lista_y_los_temas_quedan_viejos()
     let _ = app.update(Msg::Backend(BackendEvent::Connection(ConnectionState::Connecting)));
     let _ = app.update(Msg::Backend(BackendEvent::Connection(ConnectionState::Online)));
     assert_eq!(app.resyncs, n + 1, "lista de chats pedida otra vez");
-    // Temas no a la vista: viejos (la fila del foro usa el contador del servidor hasta reabrirlos).
-    assert_eq!(app.forum.topics[&FORUM_GROUP].state, LoadState::Loading);
+    // Temas no a la vista: se piden otra vez en segundo plano y, mientras, la insignia sigue con
+    // la suma de los temas que había (no vuelve al contador del servidor, que en un foro engaña).
+    assert_eq!(app.forum.topics[&FORUM_GROUP].state, LoadState::Ready);
+    assert_eq!(app.forum.prefetching, Some(FORUM_GROUP));
     let d = app.dialog(FORUM_CHAT).cloned().unwrap();
-    assert_eq!(app.dialog_unread(&d), d.unread_count);
+    let sum: u32 = app.forum.topics[&FORUM_GROUP].items.iter().map(|t| t.unread_count).sum();
+    assert_eq!(app.chat_badge(&d).count, sum);
 }

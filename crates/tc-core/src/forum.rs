@@ -61,6 +61,10 @@ pub struct ForumTopic {
     pub hidden: bool,
     /// Lo creé yo.
     pub my: bool,
+    /// Silencio propio del tema (`forumTopic.notify_settings.mute_until`): `Some(true)` silenciado,
+    /// `Some(false)` con avisos aunque el foro esté silenciado, `None` = hereda el del foro (lo
+    /// normal, y también cuando no se sabe: temas leídos de la caché local). Ver [`Self::is_muted`].
+    pub muted: Option<bool>,
 }
 
 impl ForumTopic {
@@ -81,6 +85,7 @@ impl ForumTopic {
             closed: false,
             hidden: false,
             my: false,
+            muted: None,
         }
     }
 
@@ -90,6 +95,12 @@ impl ForumTopic {
 
     pub fn is_general(&self) -> bool {
         self.id == GENERAL_TOPIC
+    }
+
+    /// ¿Silenciado? `forum_muted` es el silencio del grupo (`Dialog::muted`), que el tema hereda si
+    /// no tiene uno propio.
+    pub fn is_muted(&self, forum_muted: bool) -> bool {
+        self.muted.unwrap_or(forum_muted)
     }
 
     /// Instante del último movimiento (último mensaje o creación), para ordenar.

@@ -406,7 +406,12 @@ impl App {
     /// Lo que las reglas necesitan del chat (o tema) de `m`.
     pub fn notify_chat_info(&self, peer: PeerRef, topic: Option<MsgId>) -> ChatInfo {
         let d = self.dialog(peer);
-        let muted = d.is_some_and(|d| d.muted);
+        let chat_muted = d.is_some_and(|d| d.muted);
+        // Un tema con silencio propio (puesto en el móvil) manda sobre el del foro.
+        let muted = match (peer, topic) {
+            (PeerRef::Group(group), Some(topic)) => self.topic(ThreadRef { group, topic }).map_or(chat_muted, |t| t.is_muted(chat_muted)),
+            _ => chat_muted,
+        };
         let title = self.chat_title(peer);
         let (key, title) = match (peer, topic) {
             (PeerRef::Group(group), Some(topic)) => {
@@ -422,7 +427,7 @@ impl App {
             kind: self.chat_kind(peer),
             muted,
             // El plazo solo cuenta si el chat sigue silenciado en la lista.
-            mute_until: if muted { self.notifs.mute_until.get(&peer).copied() } else { None },
+            mute_until: if muted && chat_muted { self.notifs.mute_until.get(&peer).copied() } else { None },
             archived: d.is_some_and(|d| d.archived),
         }
     }

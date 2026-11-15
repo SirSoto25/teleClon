@@ -300,14 +300,24 @@ pub fn apply_update(cache: &mut Cache, u: &tl::enums::Update, now: i64, out: &mu
                 }
             }
         }
-        U::NotifySettings(n) => {
-            if let tl::enums::NotifyPeer::Peer(np) = &n.peer {
+        U::NotifySettings(n) => match &n.peer {
+            tl::enums::NotifyPeer::Peer(np) => {
                 let muted = is_muted(&n.notify_settings, now);
                 if let Some(d) = cache.with_dialog(peer_from_tl(&np.peer), |d| d.muted = muted) {
                     ev.push(BackendEvent::DialogUpserted(d));
                 }
             }
-        }
+            // Silencio de un tema concreto (lo pone el móvil): la insignia del foro no lo cuenta.
+            tl::enums::NotifyPeer::NotifyForumTopic(nt) => {
+                if let PeerRef::Group(g) = peer_from_tl(&nt.peer)
+                    && let Some(t) = cache.forums.get_mut(&g).and_then(|m| m.get_mut(&nt.top_msg_id))
+                {
+                    t.muted = crate::forum::topic_muted(&n.notify_settings, now);
+                    ev.push(BackendEvent::ForumTopicUpserted(t.clone()));
+                }
+            }
+            _ => {}
+        },
         U::DraftMessage(dm) => {
             let draft = draft_from_tl(Some(&dm.draft));
             if let Some(d) = cache.with_dialog(peer_from_tl(&dm.peer), |d| d.draft = draft) {

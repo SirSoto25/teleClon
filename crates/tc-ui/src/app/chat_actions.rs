@@ -290,7 +290,7 @@ impl App {
         let (mut n, mut unread) = (0, 0);
         for d in a {
             n += 1;
-            unread += usize::from(d.looks_unread() && !d.muted);
+            unread += usize::from(self.chat_badge(d).counts());
         }
         (n, unread)
     }

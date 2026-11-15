@@ -278,3 +278,61 @@ async fn la_fuente_de_updates_entrega_topic_message_new() {
         }
     }
 }
+
+/// B-03: el silencio propio de cada tema (`forumTopic.notify_settings`) llega a la UI, que no lo
+/// cuenta en la insignia del foro: con `mute_until` futuro, silenciado; con 0, avisos aunque el foro
+/// esté silenciado; sin `mute_until`, hereda el del foro.
+#[tokio::test]
+async fn el_silencio_de_cada_tema_viene_de_sus_notify_settings() {
+    use tl::functions::messages;
+    let with_mute = |t: tl::enums::ForumTopic, mute: Option<i32>| -> tl::enums::ForumTopic {
+        let tl::enums::ForumTopic::Topic(mut t) = t else { unreachable!() };
+        t.notify_settings = notify(mute);
+        t.into()
+    };
+    let (b, _) = setup(move |id, _| match id {
+        x if x == cid::<messages::GetForumTopics>() => ok(tl::enums::messages::ForumTopics::from(tl::types::messages::ForumTopics {
+            order_by_create_date: false,
+            count: 3,
+            topics: vec![
+                with_mute(tl_topic(1, "General", 41, 0, 41, false), None),
+                with_mute(tl_topic(10, "Riego", 33, 2, 31, false), Some(i32::MAX)),
+                with_mute(tl_topic(11, "Plagas", 34, 1, 0, false), Some(0)),
+            ],
+            messages: vec![],
+            chats: vec![forum_channel()],
+            users: vec![user_enum(10, "Ana", 100, false)],
+            pts: 1,
+        })),
+        other => panic!("llamada inesperada {}", tl::name_for_id(other)),
+    })
+    .await;
+    let page = b.forum_topics(group(), TopicsQuery::first(100)).await.unwrap();
+    assert_eq!(page.topics.iter().map(|t| (t.id.0, t.muted)).collect::<Vec<_>>(), [(1, None), (10, Some(true)), (11, Some(false))]);
+    assert!(page.topics[0].is_muted(true) && !page.topics[0].is_muted(false), "hereda el del foro");
+    assert!(!page.topics[2].is_muted(true), "avisos propios aunque el foro esté silenciado");
+}
+
+#[test]
+fn silenciar_un_tema_en_otro_dispositivo_actualiza_el_tema() {
+    let mut cache = Cache::default();
+    let users = [user_enum(10, "Ana", 100, false)];
+    let chats = [forum_channel()];
+    let _ = apply_batch(&mut cache, &[], &users, &chats, 0);
+    cache.forums.entry(group()).or_default().insert(10, ForumTopic::new(group(), MsgId(10), "Riego", 0));
+    let up = |top: i32, mute: Option<i32>| -> tl::enums::Update {
+        tl::types::UpdateNotifySettings {
+            peer: tl::types::NotifyForumTopic { peer: peer_channel(CH), top_msg_id: top }.into(),
+            notify_settings: notify(mute),
+        }
+        .into()
+    };
+    let (a, _) = apply_batch(&mut cache, &[up(10, Some(5_000))], &users, &chats, 1_000);
+    assert!(matches!(&a.events[..], [BackendEvent::ForumTopicUpserted(t)] if t.id == MsgId(10) && t.muted == Some(true)));
+    // Vencido el plazo, o quitado: ya no está silenciado.
+    let (a, _) = apply_batch(&mut cache, &[up(10, Some(500))], &users, &chats, 1_000);
+    assert!(matches!(&a.events[..], [BackendEvent::ForumTopicUpserted(t)] if t.muted == Some(false)));
+    // Tema que no está en caché: nada (la lista se pedirá entera cuando haga falta).
+    let (a, _) = apply_batch(&mut cache, &[up(77, Some(5_000))], &users, &chats, 1_000);
+    assert!(a.events.is_empty());
+}

@@ -75,7 +75,7 @@ async fn abrir_un_foro_muestra_la_lista_de_temas() {
     // La fila del foro en la lista de chats suma los no leídos de sus temas.
     let sum: u32 = list.items.iter().map(|t| t.unread_count).sum();
     let d = app.dialog(FORUM_CHAT).unwrap().clone();
-    assert_eq!(app.dialog_unread(&d), sum);
+    assert_eq!(app.chat_badge(&d).count, sum);
     assert!(sum > 0);
     // Búsqueda de temas por nombre (la lista está entera: filtro local).
     let _ = app.update(Msg::Forum(ForumMsg::Query("riego".into())));
@@ -177,7 +177,7 @@ async fn marcar_leido_desde_el_menu_y_tema_cerrado() {
     pump(&mut app, &mut ev);
     assert_eq!(app.topic(t.thread()).unwrap().unread_count, 0);
     let d = app.dialog(FORUM_CHAT).unwrap().clone();
-    assert_eq!(app.dialog_unread(&d), app.forum.topics[&FORUM_GROUP].items.iter().map(|t| t.unread_count).sum::<u32>());
+    assert_eq!(app.chat_badge(&d).count, app.forum.topics[&FORUM_GROUP].items.iter().map(|t| t.unread_count).sum::<u32>());
 
     // El tema cerrado no deja escribir.
     let closed = app.forum.topics[&FORUM_GROUP].items.iter().find(|t| t.closed).cloned().unwrap();

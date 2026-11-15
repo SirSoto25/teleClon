@@ -471,10 +471,17 @@ entera, igual que una conversación) y al abrir un tema su conversación la sust
 panel intermedio. Motivo: con la lista de chats a 360 px y la columna de conversación centrada (`CHAT_COLUMN_MAX`), un
 panel intermedio dejaría la conversación por debajo de su ancho cómodo en portátiles de 1280 px, y la navegación
 «grupo → tema → atrás» es la misma en ancha y estrecha (una sola pila, sin estados distintos por ancho).
-- **Fila del foro en la lista de chats**: icono `hash` 16 `text-muted` delante del nombre (no solo color); el contador es la
-  suma de los no leídos de sus temas (cuando la lista de temas está cargada; si no, el de la red). Seleccionada mientras
-  su lista de temas o uno de sus temas está abierto. Tras una caída de red, las listas de temas que no están a la vista
-  se dan por viejas y la fila vuelve al contador de la red hasta que se reabren.
+- **Fila del foro en la lista de chats**: icono `hash` 16 `text-muted` delante del nombre (no solo color). Seleccionada
+  mientras su lista de temas o uno de sus temas está abierto. Insignia (B-03, `App::chat_badge`; la misma cuenta usan el
+  raíl, «Archivados» y la carpeta «No leídos»), con la primera página de temas cargada (se pide en segundo plano para los
+  foros con no leídos al cargar la lista):
+  - foro silenciado: suma de los no leídos de todos sus temas en el badge silenciado (`border-strong`/`text`); 0 = nada;
+  - foro con avisos: suma de los temas con avisos en el badge normal; si solo tienen no leídos temas silenciados uno a uno
+    (desde el móvil), **sin número**: punto apagado de 10 px (el de la marca «no leído», en silenciado);
+  - «@» si algún tema (silenciado o no) tiene menciones sin leer;
+  - sin temas cargados todavía: el contador del servidor, con el estilo del silencio del foro.
+  Tras una caída de red, las listas de temas que no están a la vista se recargan en segundo plano y mientras se sigue
+  usando la que había (el contador del servidor de un foro no es fiable).
 - **Sincronización de no leídos con otros dispositivos** (2026-11-15): la insignia de una fila baja con lo leído en otro
   dispositivo aunque el backend no traiga la fila entera (`ReadInbox` hasta su último mensaje la pone a 0; a medias solo
   avanza lo leído y espera la fila del servidor). En un foro `ReadInbox` es solo el General y no toca el total. Al volver
@@ -608,6 +615,7 @@ del portal XDG), densidad (cómoda | compacta), escala de texto, fondo del chat 
 | --- | --- | --- |
 | 2026-11-06 | 1.0.0 | Creación: dirección Brasa, paletas OKLCH, escalas, muelles, componentes. |
 | 2026-11-09 | 1.0.2 | Alineación tras la prueba real: columna de conversación compartida por cabecera, mensajes, «ir al final», aviso y compositor (§7); rejilla fija de la fila de lista con columna derecha de 60 px, líneas de 20 px, elipsis por ancho medido y check delante de la vista previa (§8.2); hora en línea a la línea de base del texto y reglas de avatar de grupo (§8.4); marca provisional «P» (§8.1); plegado de letras «de estilo» Unicode en nombres y vistas previas (§3). Sin cambios de tokens de color. |
+| 2026-11-15 | 1.0.11 | §8.10: insignia de un foro en la lista de chats calculada con sus temas (silencio del foro y de cada tema, punto apagado sin número si solo hay no leídos en temas silenciados). Sin tokens nuevos. |
 | 2026-11-15 | 1.0.10 | §8.10: sincronización de no leídos con otros dispositivos (insignias de la lista y del raíl, foros) y recarga de la lista al volver la red. Sin cambios visuales ni de tokens. |
 | 2026-11-15 | 1.0.9 | §8.15 «Nuevo chat» (S36): botón en la cabecera de la lista, pestañas Mensaje/Grupo, filtro de contactos, búsqueda de `@usuario`/teléfono solo a petición, creación de grupo básico con sus errores. Reutiliza `pencil-simple`, `plus`, `filter_chip` y `option_row`; sin tokens nuevos. |
 | 2026-11-14 | 1.0.8 | §8.14 notificaciones de escritorio: contenido del aviso, cuándo no avisa, botón «Avisos» en el raíl y diálogo de ajustes (S28). Reutiliza `bell` y `filter_chip`; sin tokens nuevos. |

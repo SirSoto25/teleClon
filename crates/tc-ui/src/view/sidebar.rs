@@ -236,9 +236,9 @@ fn chat_row<'a>(app: &'a App, d: &'a Dialog, list_w: f32) -> Element<'a, Msg> {
     let gap = space::S1;
 
     // Línea 1: [escudo|megáfono] nombre [silenciado]
-    // En un foro, la suma de los no leídos de sus temas (`app/forum.rs`).
-    let unread_n = app.dialog_unread(d);
-    let unread = unread_n > 0 || d.unread_mark;
+    // En un foro, la de sus temas (`App::chat_badge`, `app/forum.rs`).
+    let badge_of = app.chat_badge(d);
+    let unread = badge_of.unread();
     let name_style = if unread { with_weight(ts::UI_STRONG, 700) } else { ts::UI_STRONG };
     let mut line1 = row![].spacing(gap).align_y(Alignment::Center);
     let mut name_w = text_w;
@@ -312,13 +312,13 @@ fn chat_row<'a>(app: &'a App, d: &'a Dialog, list_w: f32) -> Element<'a, Msg> {
         top = top.push(t1(crate::format::list_time(m.date, crate::app::now(), &app.tz), ts::CAPTION, c(b.p.text_muted)));
     }
     let mut bottom = row![].spacing(gap).align_y(Alignment::Center);
-    if d.unread_mentions > 0 {
+    if badge_of.mentions > 0 {
         bottom = bottom.push(badge_at(b));
     }
-    if unread_n > 0 {
-        bottom = bottom.push(badge(unread_n, d.muted, b));
-    } else if unread {
-        bottom = bottom.push(super::context_menu::unread_dot(b, d.muted));
+    if badge_of.count > 0 {
+        bottom = bottom.push(badge(badge_of.count, badge_of.muted, b));
+    } else if badge_of.dot {
+        bottom = bottom.push(super::context_menu::unread_dot(b, badge_of.muted));
     } else if d.pinned_order.is_some() {
         bottom = bottom.push(icon(Icon::Pin, layout::ICON_SM, c(b.p.text_muted)));
     }

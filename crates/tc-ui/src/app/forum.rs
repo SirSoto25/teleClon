@@ -8,8 +8,15 @@
 //! [`App::reading_dialog`], que para un tema es el propio tema visto como diálogo. Los eventos de
 //! temas (`TopicMessageNew`, `ForumTopicUpserted`) se tratan en [`App::forum_event`] antes del
 //! `on_event` general.
+//!
+//! Insignia de un foro en la lista de chats ([`App::chat_badge`]): el `unread_count` del diálogo que
+//! da el servidor no es la suma de los temas (en un foro, la lectura va por tema con
+//! `readDiscussion` y no avanza el `read_inbox_max_id` del grupo, así que puede quedarse en «99+»
+//! con todos los temas leídos; tampoco descuenta los temas silenciados). Por eso, con la lista de
+//! temas cargada manda la suma de los temas, y tras cargar la lista de chats se pide en segundo plano
+//! (en serie, ver [`App::forum_prefetch`]) la primera página de temas de cada foro con no leídos.
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -23,6 +30,8 @@ use crate::format;
 
 /// Temas por página.
 pub const TOPICS_PAGE: usize = 50;
+/// Temas de la carga en segundo plano para la insignia (el máximo de `getForumTopics`).
+pub const PREFETCH_PAGE: usize = 100;
 pub const TOPIC_SEARCH_ID: &str = "topic-search";
 pub const TOPIC_NEW_ID: &str = "topic-new";
 pub const TOPICS_SCROLL_ID: &str = "topics";
@@ -31,6 +40,10 @@ pub const TOPICS_SCROLL_ID: &str = "topics";
 pub enum ForumMsg {
     /// Página de temas (`append`: siguiente página; `query`: búsqueda del servidor).
     Loaded { group: GroupId, append: bool, query: Option<String>, result: BackendResult<TopicsPage> },
+    /// Primera página pedida en segundo plano para la insignia de la lista de chats.
+    Prefetched { group: GroupId, result: BackendResult<TopicsPage> },
+    /// Temas sueltos que no estaban en la lista (llegó un mensaje suyo): `getForumTopicsByID`.
+    ById { group: GroupId, ids: Vec<MsgId>, result: BackendResult<Vec<ForumTopic>> },
     OpenTopic(ThreadRef),
     /// Abre la fila `i` de la lista visible (guiones de capturas y atajos).
     OpenRow(usize),
@@ -104,6 +117,38 @@ pub struct ForumUi {
     opening: bool,
     /// Vida del `ThreadScope` del tema abierto: se apaga al salir para descartar respuestas tardías.
     alive: Option<Arc<AtomicBool>>,
+    /// Foros pendientes de la carga de temas en segundo plano (de uno en uno: sin ráfagas que
+    /// provoquen `FLOOD_WAIT`).
+    pub prefetch: VecDeque<GroupId>,
+    /// El que está en vuelo.
+    pub prefetching: Option<GroupId>,
+    /// Temas sueltos pedidos por id (para no repetir la petición con cada mensaje).
+    pub by_id: std::collections::HashSet<ThreadRef>,
+}
+
+/// Insignia de una fila de la lista de chats; carpetas, raíl y «Archivados» cuentan lo mismo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ChatBadge {
+    /// Número a pintar (0 = sin número).
+    pub count: u32,
+    /// Estilo apagado (silenciado).
+    pub muted: bool,
+    /// Sin leer pero sin número: marca manual, o un foro con no leídos solo en temas silenciados.
+    pub dot: bool,
+    /// Menciones sin leer («@»).
+    pub mentions: u32,
+}
+
+impl ChatBadge {
+    /// ¿Se pinta como no leído? (nombre en negrita, carpeta «No leídos»).
+    pub fn unread(&self) -> bool {
+        self.count > 0 || self.dot
+    }
+
+    /// ¿Cuenta en los contadores del raíl y de «Archivados»? (sin leer y con avisos).
+    pub fn counts(&self) -> bool {
+        self.unread() && !self.muted
+    }
 }
 
 impl ForumUi {
@@ -156,15 +201,120 @@ impl App {
         out
     }
 
-    /// No leídos de una fila de la lista de chats: en un foro con temas cargados, la suma de sus temas.
-    pub fn dialog_unread(&self, d: &Dialog) -> u32 {
-        match d.peer {
-            PeerRef::Group(g) if self.is_forum(d.peer) => match self.forum.topics.get(&g).filter(|l| l.state == LoadState::Ready && l.next.is_none()) {
-                Some(l) => l.items.iter().map(|t| t.unread_count).sum(),
-                None => d.unread_count,
-            },
-            _ => d.unread_count,
+    /// Insignia de una fila de la lista de chats. En un foro con la lista de temas cargada (basta la
+    /// primera página: los temas con no leídos son los de actividad reciente) manda la suma de sus
+    /// temas y no el contador del servidor:
+    /// - foro silenciado: la suma de todos los temas, en apagado;
+    /// - foro con avisos: la suma de los temas con avisos; si solo tienen no leídos temas silenciados
+    ///   uno a uno, sin número (un punto apagado);
+    /// - menciones («@»): las de todos los temas.
+    ///
+    /// Sin la lista cargada todavía, el contador del servidor (`Dialog::unread_count`).
+    pub fn chat_badge(&self, d: &Dialog) -> ChatBadge {
+        let plain = ChatBadge { count: d.unread_count, muted: d.muted, dot: d.unread_mark && d.unread_count == 0, mentions: d.unread_mentions };
+        let PeerRef::Group(g) = d.peer else { return plain };
+        if !self.is_forum(d.peer) {
+            return plain;
         }
+        let Some(l) = self.forum.topics.get(&g).filter(|l| l.state == LoadState::Ready) else { return plain };
+        let (mut loud, mut quiet, mut mentions) = (0u32, 0u32, 0u32);
+        for t in &l.items {
+            if t.is_muted(d.muted) {
+                quiet = quiet.saturating_add(t.unread_count);
+            } else {
+                loud = loud.saturating_add(t.unread_count);
+            }
+            mentions = mentions.saturating_add(t.unread_mentions);
+        }
+        if d.muted {
+            let count = loud.saturating_add(quiet);
+            ChatBadge { count, muted: true, dot: d.unread_mark && count == 0, mentions }
+        } else if loud > 0 {
+            ChatBadge { count: loud, muted: false, dot: false, mentions }
+        } else {
+            // La marca manual sigue siendo un punto con avisos; los temas silenciados, uno apagado.
+            ChatBadge { count: 0, muted: !d.unread_mark, dot: d.unread_mark || quiet > 0, mentions }
+        }
+    }
+
+    /// Pone en cola la carga en segundo plano de la primera página de temas de `groups` (para la
+    /// insignia de la lista de chats) y arranca la cola si está parada. De uno en uno.
+    pub(crate) fn forum_prefetch(&mut self, groups: impl IntoIterator<Item = GroupId>) -> Task<Msg> {
+        for g in groups {
+            if self.forum.prefetching != Some(g) && !self.forum.prefetch.contains(&g) {
+                self.forum.prefetch.push_back(g);
+            }
+        }
+        self.prefetch_next()
+    }
+
+    /// Foros de la lista de chats con no leídos según el servidor y sin lista de temas cargada.
+    pub(crate) fn forums_to_prefetch(&self) -> Vec<GroupId> {
+        self.dialogs
+            .iter()
+            .filter(|d| d.unread_count > 0 || d.unread_mentions > 0)
+            .filter_map(|d| match d.peer {
+                PeerRef::Group(g) if self.is_forum(d.peer) && !self.forum.topics.get(&g).is_some_and(|l| l.state == LoadState::Ready) => Some(g),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Mensaje de un tema que no está en la lista cargada (más allá de la primera página, o nuevo):
+    /// se pide solo ese tema para que cuente en la insignia.
+    fn fetch_unknown_topic(&mut self, th: ThreadRef) -> Task<Msg> {
+        let known = match self.forum.topics.get(&th.group) {
+            Some(l) if l.state == LoadState::Ready => l.items.iter().any(|t| t.id == th.topic),
+            _ => true,
+        };
+        if known || !self.forum.by_id.insert(th) {
+            return Task::none();
+        }
+        let Some(b) = self.backend.clone() else { return Task::none() };
+        let (group, ids) = (th.group, vec![th.topic]);
+        let ask = ids.clone();
+        Task::perform(async move { b.forum_topics_by_id(group, ask).await }, move |result| Msg::Forum(ForumMsg::ById { group, ids, result }))
+    }
+
+    fn prefetch_next(&mut self) -> Task<Msg> {
+        if self.forum.prefetching.is_some() {
+            return Task::none();
+        }
+        let Some(g) = self.forum.prefetch.pop_front() else { return Task::none() };
+        // Sin `ThreadScope`: es una consulta del grupo entero, aunque haya un tema abierto.
+        let Some(b) = self.backend.clone() else {
+            self.forum.prefetch.clear();
+            return Task::none();
+        };
+        self.forum.prefetching = Some(g);
+        Task::perform(async move { b.forum_topics(g, TopicsQuery::first(PREFETCH_PAGE)).await }, move |result| {
+            Msg::Forum(ForumMsg::Prefetched { group: g, result })
+        })
+    }
+
+    fn on_prefetched(&mut self, g: GroupId, result: BackendResult<TopicsPage>) -> Task<Msg> {
+        if self.forum.prefetching == Some(g) {
+            self.forum.prefetching = None;
+        }
+        // La lista abierta ya se pide aparte (`load_topics`) y puede tener más páginas: no se pisa.
+        let shown_ready = self.forum.list == Some(g) && self.forum.topics.get(&g).is_some_and(|l| l.state == LoadState::Ready);
+        let applied = match result {
+            Ok(_) if shown_ready => Task::none(),
+            Ok(p) => self.on_topics(g, false, None, Ok(p)),
+            Err(e) => {
+                tracing::debug!(error = %e, group = g.0, "no se pudieron cargar los temas en segundo plano");
+                if matches!(e, BackendError::FloodWait(_)) {
+                    // El servidor pide calma: el resto se queda con el contador del servidor.
+                    self.forum.prefetch.clear();
+                }
+                // Sin datos: se sigue mostrando el contador del servidor (la lista no queda «fallida»).
+                if self.forum.list != Some(g) && self.forum.topics.get(&g).is_some_and(|l| l.items.is_empty()) {
+                    self.forum.topics.remove(&g);
+                }
+                Task::none()
+            }
+        };
+        Task::batch([applied, self.prefetch_next()])
     }
 
     /// ¿La fila del foro va marcada como seleccionada? (lista de temas o un tema suyo abiertos).
@@ -246,18 +396,16 @@ impl App {
         )
     }
 
-    /// Tras una caída de red: la lista de temas a la vista se pide otra vez y las demás quedan viejas
-    /// (`dialog_unread` vuelve al contador del servidor hasta que se reabran).
+    /// Tras una caída de red: la lista de temas a la vista se pide otra vez y las demás se recargan en
+    /// segundo plano (mientras, la insignia sigue con lo que había, no con el contador del servidor).
     pub(crate) fn forum_resync(&mut self) -> Task<Msg> {
         let shown = self.forum.list;
-        for (g, l) in &mut self.forum.topics {
-            if Some(*g) != shown {
-                l.state = LoadState::Loading;
-            }
-        }
+        let mut others: Vec<GroupId> = self.forum.topics.keys().copied().filter(|g| Some(*g) != shown).collect();
+        others.sort_by_key(|g| g.0);
+        let bg = self.forum_prefetch(others);
         match shown {
-            Some(g) => self.load_topics(g),
-            None => Task::none(),
+            Some(g) => Task::batch([self.load_topics(g), bg]),
+            None => bg,
         }
     }
 
@@ -265,6 +413,18 @@ impl App {
     pub(crate) fn on_forum(&mut self, m: ForumMsg) -> Task<Msg> {
         match m {
             ForumMsg::Loaded { group, append, query, result } => self.on_topics(group, append, query, result),
+            ForumMsg::Prefetched { group, result } => self.on_prefetched(group, result),
+            ForumMsg::ById { group, ids, result } => {
+                for id in ids {
+                    self.forum.by_id.remove(&ThreadRef { group, topic: id });
+                }
+                match (result, self.forum.topics.get_mut(&group)) {
+                    (Ok(found), Some(l)) => found.into_iter().for_each(|t| l.upsert(t)),
+                    (Ok(_), None) => {}
+                    (Err(e), _) => tracing::debug!(error = %e, "no se pudo cargar un tema suelto"),
+                }
+                Task::none()
+            }
             ForumMsg::OpenTopic(th) => self.open_topic(th),
             ForumMsg::OpenRow(i) => match self.topics_shown().and_then(|g| self.visible_topics(g).get(i).map(|t| t.thread())) {
                 Some(th) => self.open_topic(th),
@@ -498,7 +658,8 @@ impl App {
                     // El foro abierto como chat plano (backend sin temas): se ve todo.
                     return Err(Box::new(BackendEvent::MessageNew(msg)));
                 }
-                Ok(self.want_user(msg.sender))
+                let want = self.want_user(msg.sender);
+                Ok(Task::batch([want, self.fetch_unknown_topic(ThreadRef { group: g, topic })]))
             }
             BackendEvent::ForumTopicUpserted(t) => {
                 let want = self.want_user(t.last_message.as_ref().and_then(|m| m.sender));
@@ -520,8 +681,11 @@ impl App {
                 if self.forum.list == Some(group) {
                     return Ok(self.load_topics(group));
                 }
-                if let Some(l) = self.forum.topics.get_mut(&group) {
-                    l.state = LoadState::Loading;
+                // Lista de otro foro ya cargada: se conserva para la insignia (un mensaje de un tema
+                // que no estaba lo trae `fetch_unknown_topic`, sin recargar 100 temas con cada
+                // mensaje de un foro grande); se recarga entera al abrirla. Sin lista, se pide.
+                if !self.forum.topics.contains_key(&group) && self.forums_to_prefetch().contains(&group) {
+                    return Ok(self.forum_prefetch([group]));
                 }
                 Ok(Task::none())
             }

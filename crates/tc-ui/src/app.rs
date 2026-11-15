@@ -862,15 +862,17 @@ impl App {
     pub fn in_folder(&self, d: &Dialog, f: Folder) -> bool {
         match f {
             Folder::All => true,
-            Folder::Unread => d.looks_unread() || self.conv.as_ref().is_some_and(|c| c.peer == d.peer),
+            Folder::Unread => self.chat_badge(d).unread() || self.conv.as_ref().is_some_and(|c| c.peer == d.peer),
             Folder::Personal => matches!(d.peer, PeerRef::User(_) | PeerRef::Secret(_)),
             Folder::Groups => matches!(d.peer, PeerRef::Group(_)) && !self.is_channel(d.peer),
             Folder::Channels => self.is_channel(d.peer),
         }
     }
 
+    /// Chats con algo sin leer y con avisos en la carpeta `f` (contador del raíl). Misma cuenta que
+    /// la insignia de cada fila ([`App::chat_badge`]: en un foro, la de sus temas).
     pub fn folder_unread(&self, f: Folder) -> usize {
-        self.dialogs.iter().filter(|d| !d.archived && d.looks_unread() && !d.muted && self.in_folder(d, f)).count()
+        self.dialogs.iter().filter(|d| !d.archived && self.chat_badge(d).counts() && self.in_folder(d, f)).count()
     }
 
     fn toast(&mut self, text: String, error: bool) {
@@ -1278,7 +1280,12 @@ impl App {
                 // Carga inicial hecha: desde aquí, los mensajes nuevos pueden avisar.
                 self.notify_arm();
                 let peers: Vec<PeerRef> = self.dialogs.iter().map(|d| d.peer).collect();
-                Task::batch(peers.into_iter().map(|p| self.want_group(p)).collect::<Vec<_>>())
+                let mut tasks: Vec<Task<Msg>> = peers.into_iter().map(|p| self.want_group(p)).collect();
+                // Insignia de los foros: sus temas en segundo plano (los que aún no se sabe si son
+                // foro se ponen en cola al llegar su grupo, en `GroupLoaded`).
+                let forums = self.forums_to_prefetch();
+                tasks.push(self.forum_prefetch(forums));
+                Task::batch(tasks)
             }
             Msg::DialogsLoaded(Err(e)) => {
                 self.dialogs_state = LoadState::Failed(error_text(&e));
@@ -1299,7 +1306,11 @@ impl App {
                 Task::none()
             }
             Msg::GroupLoaded(Ok(g)) => {
-                self.groups.insert(g.id, g);
+                let id = g.id;
+                self.groups.insert(id, g);
+                if self.forums_to_prefetch().contains(&id) {
+                    return self.forum_prefetch([id]);
+                }
                 Task::none()
             }
             Msg::UserLoaded(Err(_)) | Msg::GroupLoaded(Err(_)) => Task::none(),
@@ -1723,8 +1734,14 @@ impl App {
             }
             BackendEvent::DialogUpserted(d) => {
                 let want = self.want_group(d.peer);
+                let peer = d.peer;
                 self.upsert_dialog(d);
-                want
+                // Un foro con no leídos y sin temas cargados: se cargan para la insignia.
+                let forum = match peer {
+                    PeerRef::Group(g) if self.forums_to_prefetch().contains(&g) => self.forum_prefetch([g]),
+                    _ => Task::none(),
+                };
+                Task::batch([want, forum])
             }
             BackendEvent::MessageNew(m) => {
                 self.typing.remove(&m.peer);
