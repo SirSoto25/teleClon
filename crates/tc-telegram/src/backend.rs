@@ -597,6 +597,10 @@ impl MessagesApi for GrammersBackend {
         self.search_with(peer, None, query).await
     }
 
+    async fn search_global(&self, query: GlobalSearchQuery) -> BackendResult<GlobalSearchPage> {
+        self.search_global_impl(query).await
+    }
+
     async fn send_text(&self, peer: PeerRef, msg: OutgoingText) -> BackendResult<Message> {
         if msg.text.trim().is_empty() || msg.text.chars().count() > MAX_TEXT {
             return Err(BackendError::InvalidInput("text"));

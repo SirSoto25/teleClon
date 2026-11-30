@@ -80,3 +80,87 @@ impl MessagesApiSearch for GrammersBackend {
         Ok(SearchPage { hits, total, next })
     }
 }
+
+/// Cursor de la búsqueda global: `fecha|tipo|id del chat|id del mensaje` del último resultado.
+/// `tipo`: `u` usuario, `g` grupo. Los chats secretos no se buscan y no aparecen.
+pub(crate) fn encode_cursor(rate: i32, peer: PeerRef, msg: MsgId) -> Option<GlobalCursor> {
+    let (kind, id) = match peer {
+        PeerRef::User(u) => ('u', u.0),
+        PeerRef::Group(g) => ('g', g.0),
+        PeerRef::Secret(_) => return None,
+    };
+    Some(GlobalCursor(format!("{rate}|{kind}|{id}|{}", msg.0)))
+}
+
+pub(crate) fn decode_cursor(c: &GlobalCursor) -> Option<(i32, PeerRef, MsgId)> {
+    let mut it = c.0.split('|');
+    let rate = it.next()?.parse().ok()?;
+    let kind = it.next()?;
+    let id: i64 = it.next()?.parse().ok()?;
+    let msg = MsgId(it.next()?.parse().ok()?);
+    let peer = match kind {
+        "u" => PeerRef::User(UserId(id)),
+        "g" => PeerRef::Group(GroupId(id)),
+        _ => return None,
+    };
+    Some((rate, peer, msg))
+}
+
+impl GrammersBackend {
+    /// `messages.searchGlobal` (ADR-0014): sin filtro, de más reciente a más antiguo.
+    pub(crate) async fn search_global_impl(&self, query: GlobalSearchQuery) -> BackendResult<GlobalSearchPage> {
+        if query.limit == 0 || query.is_empty() {
+            return Ok(GlobalSearchPage::default());
+        }
+        let lim = query.limit.clamp(1, 100) as i32;
+        let (offset_rate, offset_peer, offset_id) = match query.cursor.as_ref().map(decode_cursor) {
+            Some(Some((rate, peer, msg))) => (rate, self.inner.input_peer(peer)?, msg.0),
+            Some(None) => return Err(BackendError::InvalidInput("cursor")),
+            None => (0, tl::enums::InputPeer::Empty, 0),
+        };
+        let r = self
+            .inner
+            .rpc(&tl::functions::messages::SearchGlobal {
+                broadcasts_only: false,
+                groups_only: false,
+                users_only: false,
+                folder_id: None,
+                community: None,
+                q: query.text.clone(),
+                filter: filter_to_tl(SearchFilter::All),
+                min_date: 0,
+                max_date: 0,
+                offset_rate,
+                offset_peer,
+                offset_id,
+                limit: lim,
+            })
+            .await?;
+        let next_rate = match &r {
+            tl::enums::messages::Messages::Slice(m) => m.next_rate,
+            _ => None,
+        };
+        let (msgs, users, chats) = crate::backend::messages_of(r);
+        self.inner.ingest(&users, &chats);
+        let raw = msgs.len();
+        let mut c = self.inner.cache();
+        let mut hits: Vec<GlobalHit> = msgs
+            .iter()
+            .filter_map(|m| {
+                let message = c.message(m)?;
+                let topic = match message.peer {
+                    PeerRef::Group(g) if crate::forum::is_forum(&c, g) => Some(crate::forum::topic_of(m)),
+                    _ => None,
+                };
+                (!matches!(message.peer, PeerRef::Secret(_))).then_some(GlobalHit { message, topic })
+            })
+            .collect();
+        hits.dedup_by_key(|h| (h.message.peer, h.message.id));
+        let last = hits.last().map(|h| (h.message.peer, h.message.id, h.message.date.0));
+        let next = match last {
+            Some((peer, id, date)) if raw >= lim as usize => encode_cursor(next_rate.unwrap_or(date as i32), peer, id),
+            _ => None,
+        };
+        Ok(GlobalSearchPage { hits, next })
+    }
+}

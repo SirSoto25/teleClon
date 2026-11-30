@@ -125,3 +125,94 @@ async fn chat_secreto_no_soportado_y_error_de_red_se_propaga() {
     assert_eq!(b.search_in_chat(PeerRef::Secret(SecretChatId(1)), SearchQuery::new("x", 5)).await, Err(unsupported()));
     assert!(b.search_in_chat(peer(), SearchQuery::new("x", 5)).await.is_err());
 }
+
+// --- búsqueda global (ADR-0014) ---
+
+fn global_slice(next_rate: Option<i32>, messages: Vec<tl::enums::Message>) -> Reply {
+    ok(tl::enums::messages::Messages::from(tl::types::messages::MessagesSlice {
+        inexact: false,
+        count: 99,
+        next_rate,
+        offset_id_offset: None,
+        search_flood: None,
+        messages,
+        topics: vec![],
+        chats: vec![channel(CH, "Huertos", false, 200)],
+        users: vec![user_enum(11, "Beto", 110, false)],
+    }))
+}
+
+type GlobalSeen = Arc<Mutex<Vec<(String, i32, i32, u32)>>>;
+
+async fn global_setup(reply: impl Fn(&tl::functions::messages::SearchGlobal) -> Reply + Send + 'static) -> (GrammersBackend, Arc<Fake>, GlobalSeen) {
+    let seen: GlobalSeen = Arc::default();
+    let s2 = seen.clone();
+    let (b, fake, _) = restored(
+        move |_, id, body| {
+            assert_eq!(id, cid::<tl::functions::messages::SearchGlobal>(), "llamada inesperada {}", tl::name_for_id(id));
+            let req: tl::functions::messages::SearchGlobal = decode(body);
+            s2.lock().unwrap().push((req.q.clone(), req.offset_rate, req.offset_id, filter_id(&req.filter)));
+            reply(&req)
+        },
+        None,
+    )
+    .await;
+    b.inner.ingest(&[user_enum(10, "Ana", 100, false)], &[channel(CH, "Huertos", false, 200)]);
+    (b, fake, seen)
+}
+
+#[test]
+fn global_cursor_roundtrip() {
+    for p in [PeerRef::User(UserId(11)), PeerRef::Group(crate::ids::channel_group(CH))] {
+        let c = crate::search::encode_cursor(1234, p, MsgId(77)).unwrap();
+        assert_eq!(crate::search::decode_cursor(&c), Some((1234, p, MsgId(77))));
+    }
+    assert!(crate::search::encode_cursor(1, PeerRef::Secret(SecretChatId(1)), MsgId(1)).is_none());
+    assert!(crate::search::decode_cursor(&GlobalCursor("basura".into())).is_none());
+}
+
+#[tokio::test]
+async fn global_search_sends_search_global_with_cursor() {
+    let (b, fake, seen) = global_setup(|req| {
+        if req.offset_rate == 0 { global_slice(Some(5_000), vec![hit(30, "reserva"), hit(20, "reserva")]) } else { global_slice(None, vec![hit(10, "reserva")]) }
+    })
+    .await;
+    let p1 = b.search_global(GlobalSearchQuery::new("reserva", 2)).await.unwrap();
+    assert_eq!(p1.hits.iter().map(|h| h.message.id.0).collect::<Vec<_>>(), [30, 20]);
+    let next = p1.next.clone().expect("página llena: hay más");
+    let p2 = b.search_global(GlobalSearchQuery::new("reserva", 2).after(next)).await.unwrap();
+    assert_eq!((p2.hits.len(), p2.next), (1, None));
+    let s = seen.lock().unwrap();
+    assert_eq!(s[0], ("reserva".into(), 0, 0, filter_id(&tl::types::InputMessagesFilterEmpty {}.into())));
+    assert_eq!((s[1].1, s[1].2), (5_000, 20), "el cursor lleva next_rate y el último mensaje");
+    assert_eq!(fake.count("messages.searchGlobal"), 2);
+}
+
+#[tokio::test]
+async fn global_search_ingests_peers_and_maps_hits() {
+    let (b, _, _) = global_setup(|_| global_slice(None, vec![hit(30, "reserva del hotel")])).await;
+    let p = b.search_global(GlobalSearchQuery::new("reserva", 20)).await.unwrap();
+    assert_eq!(p.hits[0].message.peer, peer());
+    assert_eq!(p.hits[0].message.sender, Some(UserId(11)));
+    assert!(b.inner.cache().peers.users.contains_key(&UserId(11)), "usuarios de la respuesta ingeridos");
+}
+
+#[tokio::test]
+async fn global_search_blank_query_does_not_call_server() {
+    let (b, fake, _) = global_setup(|_| global_slice(None, vec![])).await;
+    assert_eq!(b.search_global(GlobalSearchQuery::new("   ", 20)).await.unwrap(), GlobalSearchPage::default());
+    assert_eq!(fake.count("messages.searchGlobal"), 0);
+}
+
+#[tokio::test]
+async fn global_search_floodwait_maps_to_flood_error() {
+    let (b, _, _) = global_setup(|_| rpc_err(420, "FLOOD_WAIT", Some(9))).await;
+    assert_eq!(b.search_global(GlobalSearchQuery::new("hola", 20)).await, Err(BackendError::FloodWait(9)));
+}
+
+#[tokio::test]
+async fn global_search_rejects_a_foreign_cursor() {
+    let (b, _, _) = global_setup(|_| global_slice(None, vec![])).await;
+    let r = b.search_global(GlobalSearchQuery::new("hola", 20).after(GlobalCursor("???".into()))).await;
+    assert!(matches!(r, Err(BackendError::InvalidInput(_))), "{r:?}");
+}
