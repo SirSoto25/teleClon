@@ -558,7 +558,6 @@ impl App {
     }
 
     fn on_find_window(&mut self, peer: PeerRef, target: MsgId, result: BackendResult<Vec<Message>>) -> Task<Msg> {
-        let last = self.reading_dialog(peer).and_then(|d| d.last_message.as_ref().map(|m| m.id));
         let Some(f) = self.find_mut().filter(|f| f.peer == peer && f.jumping == Some(target)) else { return Task::none() };
         f.jumping = None;
         let page = match result {
@@ -575,6 +574,13 @@ impl App {
             return Task::none();
         }
         f.saved.replaced = true;
+        self.replace_window(peer, target, page)
+    }
+
+    /// Sustituye la ventana en memoria del chat `peer` por `page` (que contiene `target`) y lleva la
+    /// vista al mensaje. Lo usan la búsqueda en el chat y la global.
+    pub(crate) fn replace_window(&mut self, peer: PeerRef, target: MsgId, page: Vec<Message>) -> Task<Msg> {
+        let last = self.reading_dialog(peer).and_then(|d| d.last_message.as_ref().map(|m| m.id));
         let full = page.len() >= PAGE;
         let senders: Vec<Option<UserId>> = page.iter().map(|m| m.sender).collect();
         let Some(c) = self.conv.as_mut().filter(|c| c.peer == peer) else { return Task::none() };
@@ -597,12 +603,14 @@ impl App {
     }
 
     /// Coloca el mensaje `id` hacia el centro de la vista (o lo deja pendiente sin medidas).
-    fn find_scroll(&mut self, id: MsgId) -> Task<Msg> {
+    pub(crate) fn find_scroll(&mut self, id: MsgId) -> Task<Msg> {
         let Some(c) = self.conv.as_ref() else { return Task::none() };
         let (col, vh) = (c.last_col.get(), c.last_viewport.get());
         if col <= 0.0 || vh <= 0.0 {
-            if let Some(f) = self.find_mut() {
-                f.scroll_pending = Some(id);
+            match self.find_mut() {
+                Some(f) => f.scroll_pending = Some(id),
+                // Salto desde un resultado de la búsqueda global: sin barra de búsqueda abierta.
+                None => self.global_scroll = Some(id),
             }
             return Task::none();
         }
@@ -619,12 +627,13 @@ impl App {
         if let Some(f) = self.find_mut() {
             f.scroll_pending = None;
         }
+        self.global_scroll = None;
         operation::scroll_to(Id::new(CONV_SCROLL_ID), AbsoluteOffset { x: None, y: Some(y) })
     }
 
     /// Tras cada movimiento del scroll: coloca un salto que esperaba medidas.
     pub(crate) fn find_on_scroll(&mut self) -> Task<Msg> {
-        match self.find_active().and_then(|f| f.scroll_pending) {
+        match self.find_active().and_then(|f| f.scroll_pending).or(self.global_scroll) {
             Some(id) => self.find_scroll(id),
             None => Task::none(),
         }

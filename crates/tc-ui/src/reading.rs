@@ -215,6 +215,7 @@ impl App {
     pub(crate) fn after_first_page(&mut self, peer: PeerRef) -> Task<Msg> {
         let (unread, read_max, last) =
             self.reading_dialog(peer).map_or((0, MsgId(0), None), |d| (d.unread_count, d.read_inbox_max_id, d.last_message.as_ref().map(|m| m.id)));
+        let targeted = self.global_target.is_some_and(|(p, _)| p == peer);
         let Some(c) = self.conv.as_mut().filter(|c| c.peer == peer) else { return Task::none() };
         c.unread_from = first_unread(&c.messages, read_max, unread as usize);
         let newest = c.newest_real();
@@ -230,9 +231,13 @@ impl App {
         } else {
             r.reached_end = true;
         }
-        r.jump_pending = c.unread_from.is_some();
+        // Con un resultado de la búsqueda global manda el mensaje elegido, no la marca de no leídos.
+        r.jump_pending = c.unread_from.is_some() && !targeted;
         // Lo que se vea en la primera maquetación cuenta como leído (tras la espera).
         r.dirty = Some(Instant::now());
+        if targeted {
+            return self.global_reach_target();
+        }
         self.resolve_unread_jump()
     }
 

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use tc_core::*;
-use tc_mock::{MockBackend, MockConfig};
+use tc_mock::{FORUM_GROUP, MockBackend, MockConfig};
 use tc_theme::ThemeKind;
 
 use crate::app::global_search::{GlobalMsg, GlobalState};
@@ -139,4 +139,101 @@ async fn unknown_peer_requests_user_or_group() {
     hit.message.peer = PeerRef::User(stranger);
     let _ = app.update(Msg::Global(GlobalMsg::Results { seq, append: false, result: Ok(GlobalSearchPage { hits: vec![hit], next: None }) }));
     assert!(app.requested_users.contains(&stranger), "se pide el usuario para poder mostrar su nombre");
+}
+
+/// Medidas de una vista de 600 × 500 para que el salto se pueda calcular.
+fn measure(app: &App) {
+    let c = app.conv.as_ref().unwrap();
+    c.last_col.set(600.0);
+    c.last_viewport.set(500.0);
+}
+
+fn fake_hit(peer: PeerRef, id: i32, topic: Option<MsgId>) -> GlobalHit {
+    GlobalHit {
+        message: Message {
+            id: MsgId(id),
+            peer,
+            sender: None,
+            date: Timestamp(NOW - 100),
+            edit_date: None,
+            outgoing: false,
+            text: "hola".into(),
+            entities: vec![],
+            reply_to: None,
+            forwarded_from: None,
+            media: None,
+            sticker: None,
+            reactions: vec![],
+            random_id: None,
+            state: SendState::Sent,
+            ttl_secs: None,
+        },
+        topic,
+    }
+}
+
+async fn first_hit_of_user_chat(app: &mut App) -> (usize, PeerRef, MsgId) {
+    type_query(app, "a");
+    deliver(app, false).await;
+    let i = app.global.hits.iter().position(|h| matches!(h.message.peer, PeerRef::User(_))).expect("un resultado de un chat privado");
+    let m = &app.global.hits[i].message;
+    (i, m.peer, m.id)
+}
+
+#[tokio::test]
+async fn open_result_opens_chat_and_jumps() {
+    let (mut app, _) = boot().await;
+    let (i, peer, id) = first_hit_of_user_chat(&mut app).await;
+    let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
+    assert_eq!(app.conv.as_ref().map(|c| c.peer), Some(peer));
+    assert_eq!(app.global_target, Some((peer, id)));
+    assert_eq!(app.conv.as_ref().unwrap().reading.opened_at, Some(id), "la ventana se pide centrada en el resultado");
+    // Llega la ventana alrededor del mensaje.
+    let result = app.scoped_backend().unwrap().history(peer, Anchor::Around(id), PAGE_FOR_TEST).await;
+    measure(&app);
+    let _ = app.update(Msg::History { peer, older: false, result });
+    assert!(app.global_target.is_none(), "consumido al llegar la primera página");
+    assert!(app.conv.as_ref().unwrap().find(id).is_some(), "el mensaje está en la ventana");
+    assert_eq!(app.global_highlight(peer, id), Some("a"), "su mensaje lleva la frase resaltada");
+}
+
+const PAGE_FOR_TEST: usize = crate::conv::PAGE;
+
+#[tokio::test]
+async fn open_result_in_forum_opens_topic() {
+    let (mut app, _) = boot().await;
+    let _ = app.update(Msg::GroupLoaded(app.scoped_backend().unwrap().group(FORUM_GROUP).await));
+    type_query(&mut app, "a");
+    deliver(&mut app, false).await;
+    let i = app.global.hits.iter().position(|h| h.topic.is_some()).expect("un resultado del foro");
+    let (group, topic) = (FORUM_GROUP, app.global.hits[i].topic.unwrap());
+    let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
+    assert_eq!(app.open_thread(), Some(ThreadRef { group, topic }), "abre el tema, no la lista de temas");
+}
+
+#[tokio::test]
+async fn deleted_target_toasts_and_removes_hit() {
+    let (mut app, _) = boot().await;
+    let (_, peer, _) = first_hit_of_user_chat(&mut app).await;
+    let ghost = fake_hit(peer, 999_999, None);
+    let seq = app.global.seq();
+    let _ = app.update(Msg::Global(GlobalMsg::Results { seq, append: true, result: Ok(GlobalSearchPage { hits: vec![ghost], next: None }) }));
+    let i = app.global.hits.iter().position(|h| h.message.id == MsgId(999_999)).unwrap();
+    let before = app.global.hits.len();
+    let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
+    let result = app.scoped_backend().unwrap().history(peer, Anchor::Around(MsgId(999_999)), PAGE_FOR_TEST).await;
+    let _ = app.update(Msg::History { peer, older: false, result });
+    assert!(app.global_target.is_none());
+    assert_eq!(app.global.hits.len(), before - 1, "el resultado inexistente sale de la lista");
+    assert!(app.toasts.iter().any(|t| t.text == "Ese mensaje ya no existe."), "avisa de que ya no existe");
+}
+
+#[tokio::test]
+async fn empty_search_keeps_the_normal_chat_list() {
+    let (mut app, _) = boot().await;
+    assert!(!crate::view::global_search::active(&app));
+    let _ = app.update(Msg::SearchChanged("  ".into()));
+    assert!(!crate::view::global_search::active(&app), "solo espacios no activa los resultados");
+    let _ = app.update(Msg::SearchChanged("a".into()));
+    assert!(crate::view::global_search::active(&app));
 }

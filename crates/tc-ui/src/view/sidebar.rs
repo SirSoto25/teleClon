@@ -143,6 +143,7 @@ pub fn list(app: &App, width: f32) -> Element<'_, Msg> {
         )
         .padding(space::S4)
         .into(),
+        LoadState::Ready if super::global_search::active(app) => super::global_search::results(app, width),
         LoadState::Ready => rows(app, width),
     };
     let mut col = column![header].width(Length::Fixed(width)).height(Length::Fill);
@@ -188,7 +189,7 @@ fn rows(app: &App, list_w: f32) -> Element<'_, Msg> {
         let msg = if app.search.trim().is_empty() {
             "No hay chats en esta carpeta.".to_string()
         } else {
-            format!("Ningún chat coincide con «{}». La búsqueda en mensajes llegará en un hito posterior.", app.search.trim())
+            format!("Ningún chat coincide con «{}».", app.search.trim())
         };
         return container(t(msg, ts::UI, c(b.p.text_muted))).padding(space::S4).into();
     }
@@ -221,7 +222,7 @@ pub fn row_text_width(list_w: f32) -> f32 {
     (list_w - 3.0 - 2.0 * space::S3 - layout::AVATAR_LG - space::S3 - space::S2 - RIGHT_W).max(40.0)
 }
 
-fn chat_row<'a>(app: &'a App, d: &'a Dialog, list_w: f32) -> Element<'a, Msg> {
+pub(super) fn chat_row<'a>(app: &'a App, d: &'a Dialog, list_w: f32) -> Element<'a, Msg> {
     use crate::format::{plain_letters, preview};
     use crate::measure::{ellipsize_to, text_width};
     let b = app.brasa;

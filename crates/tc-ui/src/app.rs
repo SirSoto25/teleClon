@@ -453,6 +453,10 @@ pub struct App {
     pub find: Option<find::ChatSearch>,
     /// Búsqueda global de mensajes del lateral (ADR-0014).
     pub global: global_search::GlobalSearch,
+    /// Resultado global que se está abriendo: (chat, mensaje). Lo consume `open` (ancla) y `after_first_page`.
+    pub(crate) global_target: Option<(PeerRef, MsgId)>,
+    /// Falta colocar la vista en este mensaje (aún no había medidas).
+    pub(crate) global_scroll: Option<MsgId>,
     /// Avisos de escritorio y sus ajustes (`app/notify.rs`).
     pub notifs: notify::Notifs,
     pub dots: u8,
@@ -565,6 +569,8 @@ impl App {
             dl: downloads::Downloads::default(),
             find: None,
             global: Default::default(),
+            global_target: None,
+            global_scroll: None,
             notifs: notify::Notifs::new(flags.notify, flags.prefs.clone()),
             dots: 0,
             demo: flags.demo.into_iter().collect(),
@@ -1621,7 +1627,14 @@ impl App {
         self.conv = Some(Conversation::new(peer));
         self.find = None;
         // Con no leídos: ventana alrededor del último leído (abre en «Sin leer desde aquí»).
-        let anchor = self.start_reading(carry);
+        let mut anchor = self.start_reading(carry);
+        // Abrir un resultado de la búsqueda global: ventana centrada en el mensaje.
+        if let Some((_, id)) = self.global_target.filter(|(p, _)| *p == peer) {
+            anchor = Anchor::Around(id);
+            if let Some(c) = self.conv.as_mut() {
+                c.reading.opened_at = Some(id);
+            }
+        }
         self.compose = Compose::Normal;
         self.hover = None;
         self.reactions_for = None;

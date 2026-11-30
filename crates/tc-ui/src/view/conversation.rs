@@ -635,6 +635,7 @@ fn bubble<'a>(app: &'a App, cv: &'a Conversation, m: &'a Message, l: &MsgLayout,
         let ranges = app
             .find_active()
             .and_then(|f| f.terms())
+            .or_else(|| app.global_highlight(cv.peer, m.id))
             .filter(|q| tc_core::text_matches(q, &m.text))
             .map(|q| crate::app::find::highlight_ranges(q, &m.text))
             .unwrap_or_default();

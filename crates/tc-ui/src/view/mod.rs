@@ -7,6 +7,7 @@ pub mod emoji_panel;
 /// Barra de búsqueda dentro del chat (fase B2).
 pub mod find_bar;
 pub mod gif_panel;
+pub mod global_search;
 pub mod login;
 /// «Nuevo chat»: mensaje privado o grupo básico (S36).
 pub mod new_chat;
