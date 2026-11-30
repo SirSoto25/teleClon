@@ -264,7 +264,8 @@ pub fn snippet(text: &str, ranges: &[Range<usize>], max_chars: usize) -> (String
     let flat: String = text.chars().map(|c| if c == '\n' || c == '\r' { ' ' } else { c }).collect();
     let first_byte = ranges.first().map_or(0, |r| r.start.min(flat.len()));
     let first_char = flat[..first_byte].chars().count();
-    let skip = first_char.saturating_sub(BEFORE);
+    // Solo se recorta por delante lo que no cabe: un texto corto se muestra entero.
+    let skip = if flat.chars().count() <= max_chars { 0 } else { first_char.saturating_sub(BEFORE) };
     let start = flat.char_indices().nth(skip).map_or(flat.len(), |(i, _)| i);
     let body: String = flat[start..].chars().take(max_chars).collect();
     let prefix = if skip > 0 { "…" } else { "" };
@@ -286,6 +287,15 @@ mod tests {
     fn snippet_keeps_short_text_whole() {
         let (s, r) = snippet("la reserva del hotel", &[3..10], 80);
         assert_eq!((s.as_str(), r), ("la reserva del hotel", vec![3..10]));
+    }
+
+    #[test]
+    fn snippet_does_not_cut_a_short_text_with_a_late_match() {
+        let text = "¿Quedamos el sábado para ir al mercadillo?";
+        let at = text.find("mercadillo").unwrap();
+        let (s, r) = snippet(text, &[at..at + 10], 90);
+        assert!(!s.starts_with('…'));
+        assert_eq!(&s[r[0].clone()], "mercadillo");
     }
 
     #[test]

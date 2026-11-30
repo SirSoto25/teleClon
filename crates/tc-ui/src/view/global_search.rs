@@ -80,19 +80,19 @@ fn note<'a>(text: impl Into<String>, app: &App) -> Element<'a, Msg> {
 fn hit_row<'a>(app: &'a App, i: usize, h: &'a GlobalHit, list_w: f32) -> Element<'a, Msg> {
     let b = app.brasa;
     let m = &h.message;
-    let title = app.known_title(m.peer).unwrap_or_else(|| "…".into());
+    let title = app.dialog(m.peer).map(|d| d.title.clone()).or_else(|| app.known_title(m.peer)).unwrap_or_else(|| "…".into());
     let photo = app.dialog(m.peer).and_then(|d| d.photo);
     let av = avatar_photo(&title, App::peer_seed(m.peer), layout::AVATAR_LG, None, app.avatar_handle(m.peer, photo), b);
     let text_w = crate::view::sidebar::row_text_width(list_w);
 
     let when = crate::format::list_time(m.date, crate::app::now(), &app.tz);
     let line1 = row![
-        container(t1(crate::measure::ellipsize_to(&crate::format::plain_letters(&title), ts::UI_STRONG, text_w - 52.0), ts::UI_STRONG, c(b.p.text))).width(Length::Fill),
+        container(t1(crate::measure::ellipsize_to(&crate::format::plain_letters(&title), ts::UI_STRONG, text_w - 8.0), ts::UI_STRONG, c(b.p.text))).width(Length::Fill),
         t1(when, ts::CAPTION, c(b.p.text_muted)),
     ]
     .spacing(space::S1)
     .align_y(Alignment::Center)
-    .width(Length::Fixed(text_w + 52.0));
+    .width(Length::Fill);
 
     let who = match m.sender {
         _ if m.outgoing => "Tú".to_string(),
@@ -121,9 +121,10 @@ fn hit_row<'a>(app: &'a App, i: usize, h: &'a GlobalHit, list_w: f32) -> Element
 
     let texts = column![
         container(line1).height(Length::Fixed(20.0)).align_y(Vertical::Center),
-        container(line2).width(Length::Fixed(text_w + 52.0)).height(Length::Fixed(20.0)).align_y(Vertical::Center).clip(true),
+        container(line2).width(Length::Fill).height(Length::Fixed(20.0)).align_y(Vertical::Center).clip(true),
     ]
-    .spacing(space::S0_5);
+    .spacing(space::S0_5)
+    .width(Length::Fill);
     let content = row![av, hgap(space::S3), texts].align_y(Alignment::Center).padding(Padding::from([space::S2, space::S3]));
     button(content)
         .padding(0)

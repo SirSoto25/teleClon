@@ -77,6 +77,8 @@ mod tests_find;
 #[cfg(test)]
 mod tests_global_search;
 #[cfg(test)]
+mod tests_global_search_shots;
+#[cfg(test)]
 mod tests_find_shots;
 #[cfg(test)]
 mod tests_notify;

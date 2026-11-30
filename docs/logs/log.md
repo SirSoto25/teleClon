@@ -421,3 +421,9 @@
 - Pruebas nuevas: tc-ui `tests_forum_badge.rs` (7), tc-telegram `tests/forum.rs` (2); ajustada `tests_read_sync.rs` (los temas ya no se dan por viejos al volver la red).
 - Verificado: `cargo test --workspace` y `cargo +1.99.1 clippy --workspace --all-targets -- -D warnings` limpios; graphify actualizado.
 - NO verificado: nada contra Telegram real (valor real de `dialog.unread_count` en foros, si el silencio que ve el usuario es del foro o de cada tema, comportamiento ante `FLOOD_WAIT` con muchos foros). Sin capturas nuevas de la fila. Sin commit.
+
+## 2026-11-30 — Búsqueda global de mensajes (ADR-0014, flujo superpowers: brainstorming → plan → ejecución inline)
+- Petición del usuario: buscar mensajes antiguos por una frase en toda la cuenta. Elegido el enfoque solo servidor (`messages.searchGlobal`).
+- Hecho: tc-core (`global_search.rs`, `MessagesApi::search_global`, cursor opaco), reenvío en `CachedBackend`/`MediaCacheLayer`/`ThreadScope` con un test por capa, tc-mock, tc-telegram (`search.rs`: cursor, `next_rate`, tema de foro, FloodWait), tc-ui (`app/global_search.rs`, `view/global_search.rs`: espera 400 ms, `seq`, paginación al llegar abajo, abrir resultado con ventana centrada y en foros el tema; se quita el aviso «hito posterior»). `find.rs`: `replace_window` y `find_scroll` reutilizables.
+- Pruebas nuevas: tc-core 1, tc-mock 5, tc-store 2, tc-telegram 6, tc-ui 17 (+ capturas `s37-*`).
+- NO verificado: nada contra Telegram real (cursor, orden, límites, FloodWait); resaltado en la burbuja solo comprobado por lógica; un resultado de un chat desconocido muestra «…» hasta que llega su nombre.

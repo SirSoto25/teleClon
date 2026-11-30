@@ -610,6 +610,15 @@ del portal XDG), densidad (cómoda | compacta), escala de texto, fondo del chat 
 - Componentes cruzados con `replica/recon.md` (S01–S24 y tabla de componentes) y con ADR-0004 (stickers, chats secretos).
   Pantallas de ajustes y editor de carpetas reutilizan las primitivas de §8.8; sin spec propia hasta la fase build.
 
+### 8.16 Búsqueda global de mensajes (S37)
+Con texto en la caja del lateral, la lista de chats se sustituye por los resultados (sin virtualizar):
+- Sección **Chats** (los que coinciden por nombre, hasta 5, con su fila habitual) y sección **Mensajes** (rótulo `caption`, `text_muted`).
+- Fila de mensaje de 64 px: avatar `AVATAR_LG`, nombre del chat (`ui-strong`), fecha corta a la derecha (`caption`) y debajo el fragmento
+  (`meta`, una línea, recortada al borde) con «Tú:» o el nombre del remitente en grupos y la frase resaltada con el alfa `selection`.
+- Estados: «Buscando…», «Sin mensajes con «…»», error con «Reintentar» (FloodWait: «Telegram pide esperar N s antes de buscar de nuevo.»), «Cargando más…».
+- Al abrir un resultado, el mensaje queda centrado en la conversación con la misma frase resaltada. Sin iconos ni tokens nuevos.
+Capturas: `screens/s37-busqueda-global-*.png`.
+
 ## Registro de cambios de este documento
 | Fecha | Versión | Cambio |
 | --- | --- | --- |
