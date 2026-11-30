@@ -66,6 +66,10 @@ impl GlobalSearch {
     pub fn debouncing(&self) -> bool {
         self.due.is_some()
     }
+    /// Resultados que se enseñan: mientras se espera la consulta nueva, los de la anterior no.
+    pub fn visible_hits(&self) -> &[GlobalHit] {
+        if self.debouncing() { &[] } else { &self.hits }
+    }
     pub fn seq(&self) -> u64 {
         self.seq
     }

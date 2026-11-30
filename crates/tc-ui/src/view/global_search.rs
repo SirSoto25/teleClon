@@ -32,7 +32,7 @@ pub fn results(app: &App, list_w: f32) -> Element<'_, Msg> {
     col = col.push(section("Mensajes", app));
     let g = &app.global;
     match &g.state {
-        GlobalState::Idle if g.debouncing() => col = col.push(note("Buscando…", app)),
+        _ if g.debouncing() => col = col.push(note("Buscando…", app)),
         GlobalState::Idle => {}
         GlobalState::Loading => col = col.push(note("Buscando…", app)),
         GlobalState::Failed(e) => {
@@ -53,11 +53,23 @@ pub fn results(app: &App, list_w: f32) -> Element<'_, Msg> {
         GlobalState::Ready if g.hits.is_empty() => col = col.push(note(format!("Sin mensajes con «{}».", g.term), app)),
         GlobalState::Ready => {}
     }
-    for (i, h) in g.hits.iter().enumerate() {
+    for (i, h) in g.visible_hits().iter().enumerate() {
         col = col.push(hit_row(app, i, h, list_w));
     }
     if g.loading_more {
         col = col.push(note("Cargando más…", app));
+    }
+    // Si los resultados no llenan la lista no hay scroll que pida más: se ofrece a mano.
+    if g.has_more() && !g.more_failed && !g.debouncing() {
+        col = col.push(
+            container(
+                button(t1("Cargar más", ts::UI_STRONG, c(b.p.text)))
+                    .style(style::ghost(b, radius::MD))
+                    .padding([8, 16])
+                    .on_press(Msg::Global(GlobalMsg::More)),
+            )
+            .padding(space::S3),
+        );
     }
     if g.more_failed {
         col = col.push(

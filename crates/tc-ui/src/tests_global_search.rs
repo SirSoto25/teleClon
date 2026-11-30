@@ -286,3 +286,37 @@ async fn second_click_in_same_chat_while_loading_wins() {
     assert_eq!(app.global.opened, Some((peer, second)));
     assert_eq!(app.conv.as_ref().unwrap().reading.global_target, Some(second), "manda el último clic, no el primero");
 }
+
+// --- menores de la revisión (M1–M3) ---
+
+#[tokio::test]
+async fn pending_scroll_of_another_chat_is_dropped() {
+    let (mut app, _) = boot().await;
+    let (i, peer, id) = first_hit_of_user_chat(&mut app).await;
+    let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
+    let other = app.dialogs.iter().map(|d| d.peer).find(|p| *p != peer).unwrap();
+    app.global_scroll = Some((other, id));
+    let _ = app.find_on_scroll();
+    assert_eq!(app.global_scroll, None, "un salto pendiente de otro chat no se arrastra");
+}
+
+#[tokio::test]
+async fn escape_resets_the_global_search() {
+    let (mut app, _) = boot().await;
+    type_query(&mut app, "a");
+    deliver(&mut app, false).await;
+    assert!(!app.global.hits.is_empty());
+    let _ = app.update(Msg::Escape);
+    assert!(app.search.is_empty());
+    assert_eq!((app.global.state.clone(), app.global.hits.len(), app.global.opened), (GlobalState::Idle, 0, None));
+}
+
+#[tokio::test]
+async fn old_results_are_hidden_while_the_new_query_waits() {
+    let (mut app, _) = boot().await;
+    type_query(&mut app, "a");
+    deliver(&mut app, false).await;
+    assert!(!app.global.visible_hits().is_empty());
+    let _ = app.update(Msg::SearchChanged("ab".into()));
+    assert!(app.global.visible_hits().is_empty(), "los de la frase anterior no se muestran mientras se espera");
+}

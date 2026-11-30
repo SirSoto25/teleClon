@@ -605,12 +605,12 @@ impl App {
     /// Coloca el mensaje `id` hacia el centro de la vista (o lo deja pendiente sin medidas).
     pub(crate) fn find_scroll(&mut self, id: MsgId) -> Task<Msg> {
         let Some(c) = self.conv.as_ref() else { return Task::none() };
-        let (col, vh) = (c.last_col.get(), c.last_viewport.get());
+        let (col, vh, peer) = (c.last_col.get(), c.last_viewport.get(), c.peer);
         if col <= 0.0 || vh <= 0.0 {
             match self.find_mut() {
                 Some(f) => f.scroll_pending = Some(id),
                 // Salto desde un resultado de la búsqueda global: sin barra de búsqueda abierta.
-                None => self.global_scroll = Some(id),
+                None => self.global_scroll = Some((peer, id)),
             }
             return Task::none();
         }
@@ -633,7 +633,12 @@ impl App {
 
     /// Tras cada movimiento del scroll: coloca un salto que esperaba medidas.
     pub(crate) fn find_on_scroll(&mut self) -> Task<Msg> {
-        match self.find_active().and_then(|f| f.scroll_pending).or(self.global_scroll) {
+        // Un salto de la búsqueda global que quedó pendiente en otro chat no se arrastra.
+        let here = self.conv.as_ref().map(|c| c.peer);
+        if self.global_scroll.is_some_and(|(p, _)| Some(p) != here) {
+            self.global_scroll = None;
+        }
+        match self.find_active().and_then(|f| f.scroll_pending).or(self.global_scroll.map(|(_, id)| id)) {
             Some(id) => self.find_scroll(id),
             None => Task::none(),
         }

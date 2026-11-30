@@ -457,7 +457,7 @@ pub struct App {
     /// consume y lo guarda en la conversación (`reading.global_target`).
     pub(crate) global_target: Option<(PeerRef, MsgId)>,
     /// Falta colocar la vista en este mensaje (aún no había medidas).
-    pub(crate) global_scroll: Option<MsgId>,
+    pub(crate) global_scroll: Option<(PeerRef, MsgId)>,
     /// Avisos de escritorio y sus ajustes (`app/notify.rs`).
     pub notifs: notify::Notifs,
     pub dots: u8,
@@ -1344,7 +1344,8 @@ impl App {
             Msg::ClearSearch => {
                 self.search.clear();
                 self.global_on_input();
-                Task::none()
+                self.list_from_top = 0.0;
+                operation::scroll_to(Id::new(LIST_SCROLL_ID), AbsoluteOffset { x: None, y: Some(0.0) })
             }
             Msg::SetFolder(f) => {
                 self.folder = f;
@@ -2050,6 +2051,9 @@ impl App {
         }
         if !self.search.is_empty() {
             self.search.clear();
+            self.global_on_input();
+            self.list_from_top = 0.0;
+            return operation::scroll_to(Id::new(LIST_SCROLL_ID), AbsoluteOffset { x: None, y: Some(0.0) });
         }
         Task::none()
     }
