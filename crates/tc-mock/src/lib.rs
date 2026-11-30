@@ -520,6 +520,16 @@ impl MessagesApi for MockBackend {
         Ok(search::search(st.messages.get(&peer).into_iter().flatten(), &query))
     }
 
+    async fn search_global(&self, query: GlobalSearchQuery) -> BackendResult<GlobalSearchPage> {
+        self.inner.gate().await?;
+        let st = self.inner.lock();
+        let topic_of = |m: &Message| match m.peer {
+            PeerRef::Group(g) => st.forums.topic_of(g, m.id),
+            _ => None,
+        };
+        Ok(search::search_global(st.messages.values().flatten(), &query, topic_of))
+    }
+
     async fn send_text(&self, peer: PeerRef, msg: OutgoingText) -> BackendResult<Message> {
         self.inner.gate().await?;
         if msg.text.trim().is_empty() {

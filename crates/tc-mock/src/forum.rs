@@ -45,6 +45,13 @@ pub(crate) struct Forums {
     msg_topic: HashMap<(GroupId, MsgId), MsgId>,
 }
 
+impl Forums {
+    /// Tema al que pertenece un mensaje del grupo (si es foro).
+    pub(crate) fn topic_of(&self, g: GroupId, id: MsgId) -> Option<MsgId> {
+        self.msg_topic.get(&(g, id)).copied()
+    }
+}
+
 /// Añade el foro a los datos de muestra (grupo, diálogo e historial) y devuelve sus temas.
 pub(crate) fn seed(seed: &mut data::Seed, now: i64, rng_seed: u64) -> Forums {
     let mut rng = Lcg::new(rng_seed ^ 0xF0_0F);

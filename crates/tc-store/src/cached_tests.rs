@@ -512,6 +512,16 @@ async fn la_busqueda_fusiona_servidor_y_local_sin_duplicados_y_sin_red_usa_lo_lo
 }
 
 #[tokio::test]
+async fn la_busqueda_global_llega_al_servidor() {
+    let c = cached();
+    let peer = PeerRef::User(UserId(1012));
+    c.inner().send_text(peer, text("frase antigua unica zanahoria", 9)).await.unwrap();
+    let p = c.search_global(GlobalSearchQuery::new("zanahoria unica", 20)).await.unwrap();
+    assert_eq!(p.hits.len(), 1);
+    assert_eq!(p.hits[0].message.peer, peer);
+}
+
+#[tokio::test]
 async fn con_el_historial_completo_se_responde_en_local_sin_preguntar_al_servidor() {
     let c = cached();
     c.dialogs(all(false)).await.unwrap();

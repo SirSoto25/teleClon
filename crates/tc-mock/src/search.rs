@@ -18,6 +18,24 @@ pub(crate) fn search<'a>(list: impl Iterator<Item = &'a Message>, q: &SearchQuer
     SearchPage { hits, total: Some(total), next }
 }
 
+/// Búsqueda global (ADR-0014) sobre todos los chats no secretos: fecha descendente. El cursor es
+/// el índice de la primera fila de la página siguiente.
+pub(crate) fn search_global<'a>(
+    all: impl Iterator<Item = &'a Message>,
+    q: &GlobalSearchQuery,
+    topic_of: impl Fn(&Message) -> Option<MsgId>,
+) -> GlobalSearchPage {
+    if q.is_empty() || q.limit == 0 {
+        return GlobalSearchPage::default();
+    }
+    let mut found: Vec<&Message> = all.filter(|m| m.id.0 > 0 && !matches!(m.peer, PeerRef::Secret(_)) && text_matches(&q.text, &m.text)).collect();
+    found.sort_by_key(|m| (std::cmp::Reverse(m.date), format!("{:?}", m.peer), std::cmp::Reverse(m.id)));
+    let start = q.cursor.as_ref().and_then(|c| c.0.parse::<usize>().ok()).unwrap_or(0);
+    let hits: Vec<GlobalHit> = found.iter().skip(start).take(q.limit).map(|m| GlobalHit { message: (*m).clone(), topic: topic_of(m) }).collect();
+    let end = start + hits.len();
+    GlobalSearchPage { hits, next: (end < found.len()).then(|| GlobalCursor(end.to_string())) }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::{FORUM_GROUP, MockBackend, MockConfig};
@@ -131,5 +149,67 @@ mod tests {
         let b = mock();
         b.set_offline(true);
         assert_eq!(b.search_in_chat(peer(), q("hola")).await, Err(BackendError::Network));
+    }
+
+    fn gq(t: &str, limit: usize) -> GlobalSearchQuery {
+        GlobalSearchQuery::new(t, limit)
+    }
+
+    #[tokio::test]
+    async fn global_search_finds_across_chats() {
+        let b = mock();
+        say(&b, "la reserva del hotel de Roma", 11).await;
+        b.send_text(PeerRef::User(UserId(1013)), OutgoingText { text: "reserva del hotel confirmada".into(), entities: vec![], reply_to: None, random_id: RandomId(12) })
+            .await
+            .unwrap();
+        let p = b.search_global(gq("reserva hotel", 50)).await.unwrap();
+        let peers: std::collections::HashSet<PeerRef> = p.hits.iter().map(|h| h.message.peer).collect();
+        assert!(peers.len() >= 2, "{peers:?}");
+        assert!(p.hits.windows(2).all(|w| w[0].message.date >= w[1].message.date), "más reciente primero");
+    }
+
+    #[tokio::test]
+    async fn global_search_paginates_without_duplicates() {
+        let b = mock();
+        for i in 0..5 {
+            say(&b, &format!("paginable frase {i}"), 20 + i).await;
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut q = gq("paginable", 2);
+        let mut pages = 0;
+        loop {
+            let p = b.search_global(q.clone()).await.unwrap();
+            for h in &p.hits {
+                assert!(seen.insert((h.message.peer, h.message.id)), "duplicado");
+            }
+            pages += 1;
+            match p.next {
+                Some(c) => q = q.after(c),
+                None => break,
+            }
+        }
+        assert_eq!((seen.len(), pages), (5, 3));
+    }
+
+    #[tokio::test]
+    async fn global_search_empty_query_is_empty_page() {
+        let b = mock();
+        assert_eq!(b.search_global(gq("   ", 20)).await.unwrap(), GlobalSearchPage::default());
+    }
+
+    #[tokio::test]
+    async fn global_search_reports_forum_topic() {
+        let b = mock();
+        let p = b.search_global(gq("a", 400)).await.unwrap();
+        assert!(p.hits.iter().any(|h| h.topic.is_some()), "algún resultado del foro trae su tema");
+    }
+
+    #[tokio::test]
+    async fn thread_scope_forwards_global_search() {
+        let b = std::sync::Arc::new(mock());
+        let th = ThreadRef { group: FORUM_GROUP, topic: MsgId(1) };
+        let scope = ThreadScope::new(b, th, std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        let p = scope.search_global(gq("a", 400)).await.unwrap();
+        assert!(p.hits.iter().any(|h| h.message.peer != PeerRef::Group(FORUM_GROUP)), "no se limita al tema");
     }
 }

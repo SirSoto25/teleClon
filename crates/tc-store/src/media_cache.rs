@@ -626,6 +626,17 @@ mod tests {
         assert!(!matches!(r, Err(tc_core::BackendError::Forbidden(ref m)) if m == tc_core::UNSUPPORTED), "{r:?}");
     }
 
+    /// La búsqueda global (ADR-0014) también debe atravesar la capa.
+    #[tokio::test]
+    async fn layer_forwards_global_search() {
+        use tc_core::{GlobalSearchQuery, MessagesApi};
+        let tmp = TmpDir::new("layer-global");
+        let cache = Arc::new(MediaCache::open(tmp.0.join("m"), Store::open_in_memory().unwrap(), 1 << 20).unwrap());
+        let layer = MediaCacheLayer::new(Arc::new(tc_mock::MockBackend::default()), cache);
+        let p = layer.search_global(GlobalSearchQuery::new("a", 50)).await;
+        assert!(p.is_ok_and(|p| !p.hits.is_empty()));
+    }
+
     /// «Nuevo chat» (S36): los dos métodos con implementación por defecto llegan al backend de dentro.
     #[tokio::test]
     async fn layer_forwards_new_chat_methods() {
