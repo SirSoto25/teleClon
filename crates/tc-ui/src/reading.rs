@@ -51,6 +51,9 @@ pub struct ReadState {
     pub loading_newer: bool,
     /// Último leído con el que se pidió la primera página (`Anchor::Around`), si se abrió así.
     pub opened_at: Option<MsgId>,
+    /// Mensaje de la búsqueda global al que hay que llevar la vista tras la primera página. Vive con
+    /// la conversación: si esta se cierra o falla, el destino se va con ella.
+    pub global_target: Option<MsgId>,
     /// Falta colocar la vista en la marca «Sin leer desde aquí» (se hace en cuanto hay maqueta).
     pub jump_pending: bool,
     /// Mayor id (del servidor) con algo visible en pantalla; lo fija la vista en cada maquetación.
@@ -70,6 +73,7 @@ impl Default for ReadState {
             reached_end: true,
             loading_newer: false,
             opened_at: None,
+            global_target: None,
             jump_pending: false,
             seen: Cell::new(None),
             sent: MsgId(0),
@@ -215,7 +219,7 @@ impl App {
     pub(crate) fn after_first_page(&mut self, peer: PeerRef) -> Task<Msg> {
         let (unread, read_max, last) =
             self.reading_dialog(peer).map_or((0, MsgId(0), None), |d| (d.unread_count, d.read_inbox_max_id, d.last_message.as_ref().map(|m| m.id)));
-        let targeted = self.global_target.is_some_and(|(p, _)| p == peer);
+        let targeted = self.conv.as_ref().is_some_and(|c| c.peer == peer && c.reading.global_target.is_some());
         let Some(c) = self.conv.as_mut().filter(|c| c.peer == peer) else { return Task::none() };
         c.unread_from = first_unread(&c.messages, read_max, unread as usize);
         let newest = c.newest_real();

@@ -186,13 +186,13 @@ async fn open_result_opens_chat_and_jumps() {
     let (i, peer, id) = first_hit_of_user_chat(&mut app).await;
     let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
     assert_eq!(app.conv.as_ref().map(|c| c.peer), Some(peer));
-    assert_eq!(app.global_target, Some((peer, id)));
+    assert_eq!(app.conv.as_ref().unwrap().reading.global_target, Some(id), "el destino vive con la conversación");
     assert_eq!(app.conv.as_ref().unwrap().reading.opened_at, Some(id), "la ventana se pide centrada en el resultado");
     // Llega la ventana alrededor del mensaje.
     let result = app.scoped_backend().unwrap().history(peer, Anchor::Around(id), PAGE_FOR_TEST).await;
     measure(&app);
     let _ = app.update(Msg::History { peer, older: false, result });
-    assert!(app.global_target.is_none(), "consumido al llegar la primera página");
+    assert!(app.conv.as_ref().unwrap().reading.global_target.is_none(), "consumido al llegar la primera página");
     assert!(app.conv.as_ref().unwrap().find(id).is_some(), "el mensaje está en la ventana");
     assert_eq!(app.global_highlight(peer, id), Some("a"), "su mensaje lleva la frase resaltada");
 }
@@ -223,7 +223,9 @@ async fn deleted_target_toasts_and_removes_hit() {
     let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
     let result = app.scoped_backend().unwrap().history(peer, Anchor::Around(MsgId(999_999)), PAGE_FOR_TEST).await;
     let _ = app.update(Msg::History { peer, older: false, result });
-    assert!(app.global_target.is_none());
+    // La primera página no lo trae: se pide su ventana y ahí se descubre que ya no existe.
+    let result = app.scoped_backend().unwrap().history(peer, Anchor::Around(MsgId(999_999)), PAGE_FOR_TEST).await;
+    let _ = app.update(Msg::Global(GlobalMsg::Window { peer, target: MsgId(999_999), result }));
     assert_eq!(app.global.hits.len(), before - 1, "el resultado inexistente sale de la lista");
     assert!(app.toasts.iter().any(|t| t.text == "Ese mensaje ya no existe."), "avisa de que ya no existe");
 }
@@ -236,4 +238,51 @@ async fn empty_search_keeps_the_normal_chat_list() {
     assert!(!crate::view::global_search::active(&app), "solo espacios no activa los resultados");
     let _ = app.update(Msg::SearchChanged("a".into()));
     assert!(crate::view::global_search::active(&app));
+}
+
+// --- correcciones de la revisión final ---
+
+#[tokio::test]
+async fn failed_page_is_not_retried_on_scroll() {
+    let (mut app, _) = boot().await;
+    type_query(&mut app, "a");
+    deliver(&mut app, false).await;
+    let _ = app.update(Msg::Global(GlobalMsg::More));
+    let seq = app.global.seq();
+    let _ = app.update(Msg::Global(GlobalMsg::Results { seq, append: true, result: Err(BackendError::FloodWait(30)) }));
+    assert!(!app.global.loading_more && app.global.next.is_some(), "el cursor se conserva para reintentar a mano");
+    let _ = app.global_near_end();
+    assert!(!app.global.loading_more, "el scroll no repite una página que falló");
+    let _ = app.update(Msg::Global(GlobalMsg::More));
+    assert!(app.global.loading_more, "«Reintentar» sí la pide de nuevo");
+}
+
+#[tokio::test]
+async fn stale_target_does_not_hijack_a_later_open() {
+    let (mut app, _) = boot().await;
+    let (i, peer, id) = first_hit_of_user_chat(&mut app).await;
+    let _ = app.update(Msg::Global(GlobalMsg::Open(i)));
+    assert_eq!(app.conv.as_ref().unwrap().reading.global_target, Some(id));
+    // El historial falla: el destino no debe sobrevivir a esa conversación.
+    let _ = app.update(Msg::History { peer, older: false, result: Err(BackendError::Network) });
+    let _ = app.update(Msg::CloseChat);
+    let _ = app.update(Msg::Open(peer));
+    let c = app.conv.as_ref().unwrap();
+    assert_eq!((c.reading.global_target, c.reading.opened_at == Some(id)), (None, false), "abrir el chat de la lista no salta al resultado viejo");
+    assert!(app.global_target.is_none());
+}
+
+#[tokio::test]
+async fn second_click_in_same_chat_while_loading_wins() {
+    let (mut app, _) = boot().await;
+    type_query(&mut app, "a");
+    deliver(&mut app, false).await;
+    let peer = app.global.hits.iter().find_map(|h| matches!(h.message.peer, PeerRef::User(_)).then_some(h.message.peer)).unwrap();
+    let ids: Vec<usize> = app.global.hits.iter().enumerate().filter(|(_, h)| h.message.peer == peer).map(|(i, _)| i).collect();
+    assert!(ids.len() >= 2, "el mock da dos resultados del mismo chat");
+    let _ = app.update(Msg::Global(GlobalMsg::Open(ids[0])));
+    let second = app.global.hits[ids[1]].message.id;
+    let _ = app.update(Msg::Global(GlobalMsg::Open(ids[1])));
+    assert_eq!(app.global.opened, Some((peer, second)));
+    assert_eq!(app.conv.as_ref().unwrap().reading.global_target, Some(second), "manda el último clic, no el primero");
 }

@@ -59,6 +59,17 @@ pub fn results(app: &App, list_w: f32) -> Element<'_, Msg> {
     if g.loading_more {
         col = col.push(note("Cargando más…", app));
     }
+    if g.more_failed {
+        col = col.push(
+            container(
+                button(t1("Reintentar la carga de más resultados", ts::UI_STRONG, c(b.p.on_accent)))
+                    .style(style::primary(b, radius::MD))
+                    .padding([8, 16])
+                    .on_press(Msg::Global(GlobalMsg::More)),
+            )
+            .padding(space::S3),
+        );
+    }
 
     scrollable(col)
         .id(LIST_SCROLL_ID)

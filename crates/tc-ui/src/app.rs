@@ -453,7 +453,8 @@ pub struct App {
     pub find: Option<find::ChatSearch>,
     /// Búsqueda global de mensajes del lateral (ADR-0014).
     pub global: global_search::GlobalSearch,
-    /// Resultado global que se está abriendo: (chat, mensaje). Lo consume `open` (ancla) y `after_first_page`.
+    /// Resultado global que se está abriendo: (chat, mensaje). Solo es el relevo hacia `open`, que lo
+    /// consume y lo guarda en la conversación (`reading.global_target`).
     pub(crate) global_target: Option<(PeerRef, MsgId)>,
     /// Falta colocar la vista en este mensaje (aún no había medidas).
     pub(crate) global_scroll: Option<MsgId>,
@@ -1615,6 +1616,8 @@ impl App {
     }
 
     fn open(&mut self, peer: PeerRef) -> Task<Msg> {
+        // Destino de un resultado de la búsqueda global: se consume aquí, valga o no (así no queda colgado).
+        let target = self.global_target.take().filter(|(p, _)| *p == peer).map(|(_, id)| id);
         // Un grupo con temas abre su lista de temas (`app/forum.rs`).
         if let Some(t) = self.forum_intercept_open(peer) {
             return t;
@@ -1629,10 +1632,11 @@ impl App {
         // Con no leídos: ventana alrededor del último leído (abre en «Sin leer desde aquí»).
         let mut anchor = self.start_reading(carry);
         // Abrir un resultado de la búsqueda global: ventana centrada en el mensaje.
-        if let Some((_, id)) = self.global_target.filter(|(p, _)| *p == peer) {
+        if let Some(id) = target {
             anchor = Anchor::Around(id);
             if let Some(c) = self.conv.as_mut() {
                 c.reading.opened_at = Some(id);
+                c.reading.global_target = Some(id);
             }
         }
         self.compose = Compose::Normal;

@@ -56,6 +56,8 @@ pub struct GlobalSearch {
     pub next: Option<GlobalCursor>,
     pub state: GlobalState,
     pub loading_more: bool,
+    /// La última página pedida falló: el scroll no la repite; se pide con «Reintentar».
+    pub more_failed: bool,
     /// Último resultado abierto: su mensaje lleva la frase resaltada.
     pub opened: Option<(PeerRef, MsgId)>,
 }
@@ -78,6 +80,7 @@ impl GlobalSearch {
         self.next = None;
         self.state = GlobalState::Idle;
         self.loading_more = false;
+        self.more_failed = false;
         self.opened = None;
     }
 }
@@ -116,7 +119,7 @@ impl App {
             GlobalMsg::Scrolled(v) => {
                 self.list_from_top = v.absolute_offset().y;
                 self.list_viewport = v.bounds().height;
-                if self.search.trim().is_empty() || v.relative_offset().y < 0.85 { Task::none() } else { self.global_more() }
+                if self.search.trim().is_empty() || v.relative_offset().y < 0.85 { Task::none() } else { self.global_near_end() }
             }
             GlobalMsg::Window { peer, target, result } => self.on_global_window(peer, target, result),
         }
@@ -138,6 +141,11 @@ impl App {
         };
         let same_chat = self.conv.as_ref().is_some_and(|c| c.peer == peer) && (thread.is_none() || self.open_thread() == thread);
         if same_chat {
+            // La conversación aún carga su primera página (de otro resultado): manda el último clic.
+            if let Some(c) = self.conv.as_mut().filter(|c| c.loading) {
+                c.reading.global_target = Some(id);
+                return Task::none();
+            }
             return self.global_jump_in_place(peer, id);
         }
         self.global_target = Some((peer, id));
@@ -178,12 +186,9 @@ impl App {
 
     /// Tras la primera página del chat abierto desde un resultado: coloca la vista en el mensaje.
     pub(crate) fn global_reach_target(&mut self) -> Task<Msg> {
-        let Some((peer, id)) = self.global_target.take() else { return Task::none() };
-        if self.conv.as_ref().is_some_and(|c| c.peer == peer && c.find(id).is_some()) {
-            self.find_scroll(id)
-        } else {
-            self.global_target_gone(peer, id)
-        }
+        let Some((peer, id)) = self.conv.as_mut().and_then(|c| c.reading.global_target.take().map(|id| (c.peer, id))) else { return Task::none() };
+        // Si la ventana de la primera página no lo trae (otro clic mientras cargaba), se pide la suya.
+        self.global_jump_in_place(peer, id)
     }
 
     /// El mensaje ya no existe (borrado entre la búsqueda y la apertura).
@@ -209,7 +214,13 @@ impl App {
         )
     }
 
+    /// Se llegó al final de la lista: pide la página siguiente, salvo que la anterior haya fallado.
+    pub(crate) fn global_near_end(&mut self) -> Task<Msg> {
+        if self.global.more_failed { Task::none() } else { self.global_more() }
+    }
+
     fn global_more(&mut self) -> Task<Msg> {
+        self.global.more_failed = false;
         let Some(cursor) = self.global.next.clone().filter(|_| !self.global.loading_more) else { return Task::none() };
         self.global.loading_more = true;
         let (seq, text) = (self.global.seq, self.global.term.clone());
@@ -229,6 +240,7 @@ impl App {
                 let text = global_error_text(&e);
                 if append {
                     self.global.loading_more = false;
+                    self.global.more_failed = true;
                     self.toast(text, true);
                 } else {
                     self.global.state = GlobalState::Failed(text);
@@ -238,6 +250,7 @@ impl App {
         };
         self.global.state = GlobalState::Ready;
         self.global.loading_more = false;
+        self.global.more_failed = false;
         self.global.next = page.next;
         let mut tasks = Vec::new();
         for h in page.hits {
