@@ -367,6 +367,9 @@ impl<B: ChatBackend> MessagesApi for MediaCacheLayer<B> {
     async fn search_in_chat(&self, peer: PeerRef, query: tc_core::SearchQuery) -> BackendResult<tc_core::SearchPage> {
         self.inner.search_in_chat(peer, query).await
     }
+    async fn search_global(&self, query: tc_core::GlobalSearchQuery) -> BackendResult<tc_core::GlobalSearchPage> {
+        self.inner.search_global(query).await
+    }
 }
 
 #[async_trait]

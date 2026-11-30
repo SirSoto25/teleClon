@@ -143,6 +143,12 @@ pub trait MessagesApi: Send + Sync {
         let _ = (peer, query);
         Err(unsupported())
     }
+    /// Busca una frase en todos los chats de la cuenta (ADR-0014). Por defecto, no soportado:
+    /// toda capa envolvente debe reenviarlo.
+    async fn search_global(&self, query: crate::global_search::GlobalSearchQuery) -> BackendResult<crate::global_search::GlobalSearchPage> {
+        let _ = query;
+        Err(unsupported())
+    }
 }
 
 #[async_trait]

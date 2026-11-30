@@ -287,6 +287,7 @@ impl App {
             return Task::none();
         };
         self.forum.prefetching = Some(g);
+        tracing::info!(group = g.0, "foro: cargando temas en segundo plano");
         Task::perform(async move { b.forum_topics(g, TopicsQuery::first(PREFETCH_PAGE)).await }, move |result| {
             Msg::Forum(ForumMsg::Prefetched { group: g, result })
         })
@@ -298,11 +299,15 @@ impl App {
         }
         // La lista abierta ya se pide aparte (`load_topics`) y puede tener más páginas: no se pisa.
         let shown_ready = self.forum.list == Some(g) && self.forum.topics.get(&g).is_some_and(|l| l.state == LoadState::Ready);
+        if let Ok(p) = &result {
+            let unread: u32 = p.topics.iter().map(|t| t.unread_count).sum();
+            tracing::info!(group = g.0, temas = p.topics.len(), sin_leer = unread, "foro: temas cargados");
+        }
         let applied = match result {
             Ok(_) if shown_ready => Task::none(),
             Ok(p) => self.on_topics(g, false, None, Ok(p)),
             Err(e) => {
-                tracing::debug!(error = %e, group = g.0, "no se pudieron cargar los temas en segundo plano");
+                tracing::info!(error = %e, group = g.0, "foro: no se pudieron cargar los temas en segundo plano");
                 if matches!(e, BackendError::FloodWait(_)) {
                     // El servidor pide calma: el resto se queda con el contador del servidor.
                     self.forum.prefetch.clear();

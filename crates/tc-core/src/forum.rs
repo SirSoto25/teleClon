@@ -404,6 +404,9 @@ impl MessagesApi for ThreadScope {
         }
         self.inner.search_in_chat(peer, query).await
     }
+    async fn search_global(&self, query: crate::global_search::GlobalSearchQuery) -> BackendResult<crate::global_search::GlobalSearchPage> {
+        self.inner.search_global(query).await
+    }
 }
 
 #[async_trait]

@@ -710,6 +710,11 @@ impl<B: ChatBackend> MessagesApi for CachedBackend<B> {
         }
         self.search_merged(peer, None, query, true).await
     }
+
+    /// La global es solo del servidor: el historial antiguo no está en la caché local.
+    async fn search_global(&self, query: tc_core::GlobalSearchQuery) -> BackendResult<tc_core::GlobalSearchPage> {
+        self.shared.inner.search_global(query).await
+    }
 }
 
 #[async_trait]
