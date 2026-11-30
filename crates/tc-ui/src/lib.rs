@@ -74,6 +74,7 @@ mod tests_downloads;
 mod tests_download_shots;
 #[cfg(test)]
 mod tests_find;
+mod tests_global_search;
 #[cfg(test)]
 mod tests_find_shots;
 #[cfg(test)]

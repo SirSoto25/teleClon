@@ -30,6 +30,7 @@ use crate::style::Brasa;
 pub mod chat_actions;
 /// Búsqueda dentro del chat abierto: barra, contador, saltos y filtros (fase B2).
 pub mod find;
+pub mod global_search;
 /// Grupos con temas: lista de temas y conversación de un tema.
 pub mod forum;
 mod net_stickers;
@@ -294,6 +295,7 @@ pub enum Msg {
     Backend(BackendEvent),
     SearchChanged(String),
     ClearSearch,
+    Global(global_search::GlobalMsg),
     SetFolder(Folder),
     ListScrolled(iced::widget::scrollable::Viewport),
     Open(PeerRef),
@@ -399,7 +401,7 @@ pub struct App {
     pub users: HashMap<UserId, User>,
     pub groups: HashMap<GroupId, Group>,
     pub secrets: HashMap<SecretChatId, SecretChat>,
-    requested_users: HashSet<UserId>,
+    pub(crate) requested_users: HashSet<UserId>,
     requested_groups: HashSet<GroupId>,
     pub dialogs: Vec<Dialog>,
     pub dialogs_state: LoadState,
@@ -449,6 +451,8 @@ pub struct App {
     pub dl: downloads::Downloads,
     /// Barra de búsqueda dentro del chat (`app/find.rs`).
     pub find: Option<find::ChatSearch>,
+    /// Búsqueda global de mensajes del lateral (ADR-0014).
+    pub global: global_search::GlobalSearch,
     /// Avisos de escritorio y sus ajustes (`app/notify.rs`).
     pub notifs: notify::Notifs,
     pub dots: u8,
@@ -560,6 +564,7 @@ impl App {
             uploads: uploads::Uploads::default(),
             dl: downloads::Downloads::default(),
             find: None,
+            global: Default::default(),
             notifs: notify::Notifs::new(flags.notify, flags.prefs.clone()),
             dots: 0,
             demo: flags.demo.into_iter().collect(),
@@ -691,6 +696,7 @@ impl App {
             subs.push(iced::time::every(crate::reading::FLUSH_EVERY).map(|t| Msg::Reading(crate::reading::ReadMsg::Flush(t))));
         }
         subs.extend(self.find_subscriptions());
+        subs.extend(self.global_subscriptions());
         if self.audio.needs_tick() {
             subs.push(iced::time::every(Duration::from_millis(100)).map(|_| Msg::Audio(crate::audio::AudioMsg::Tick)));
         }
@@ -1324,11 +1330,13 @@ impl App {
             Msg::Backend(ev) => self.on_event(ev),
             Msg::SearchChanged(s) => {
                 self.search = s;
+                self.global_on_input();
                 self.list_from_top = 0.0;
                 operation::scroll_to(Id::new(LIST_SCROLL_ID), AbsoluteOffset { x: None, y: Some(0.0) })
             }
             Msg::ClearSearch => {
                 self.search.clear();
+                self.global_on_input();
                 Task::none()
             }
             Msg::SetFolder(f) => {
@@ -1573,6 +1581,7 @@ impl App {
             Msg::Files(m) => self.on_files(m),
             Msg::Dl(m) => self.on_dl(m),
             Msg::Find(m) => self.on_find(m),
+            Msg::Global(m) => self.on_global(m),
             Msg::Notify(m) => self.on_notify(m),
             Msg::NewChat(m) => self.on_new_chat(m),
         }
