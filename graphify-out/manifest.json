@@ -1860,9 +1860,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/app/global_search.rs": {
-    "mtime": 1796058698.9788842,
-    "seen": 1796058798.5374174,
-    "ast_hash": "fac7c8437850bcd16559b77d6a323d8b",
+    "mtime": 1796060853.7791154,
+    "seen": 1796060928.6208076,
+    "ast_hash": "bc1dc4971256371f2836df0669d3484b",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/tests_global_search.rs": {
@@ -1878,9 +1878,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/view/global_search.rs": {
-    "mtime": 1796058698.9790845,
-    "seen": 1796058798.5383596,
-    "ast_hash": "10ff14e3d89fb39ba5223e33bf967c93",
+    "mtime": 1796060815.0271158,
+    "seen": 1796060928.621755,
+    "ast_hash": "36271c786b45ea718fd4d67c9bc7e7fb",
     "semantic_hash": ""
   },
   "docs/adr/0014-busqueda-global.md": {

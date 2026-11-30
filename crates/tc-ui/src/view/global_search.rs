@@ -7,7 +7,7 @@ use iced::{Alignment, Element, Length, Padding, Pixels};
 use tc_core::GlobalHit;
 use tc_theme::tokens::{layout, radius, space, text as ts};
 
-use crate::app::global_search::{GLOBAL_SNIPPET, GlobalMsg, GlobalState, snippet};
+use crate::app::global_search::{GLOBAL_SNIPPET, GlobalMsg, GlobalState, fit_snippet, snippet};
 use crate::app::{App, LIST_SCROLL_ID, Msg};
 use crate::style::{self, c};
 use crate::widgets::{avatar_photo, hgap, t, t1};
@@ -112,6 +112,10 @@ fn hit_row<'a>(app: &'a App, i: usize, h: &'a GlobalHit, list_w: f32) -> Element
     };
     let ranges = crate::app::find::highlight_ranges(&app.global.term, &m.text);
     let (body, marks) = snippet(&m.text, &ranges, GLOBAL_SNIPPET);
+    // Ancho para el texto: la fila menos relleno, avatar, hueco y la barra de desplazamiento.
+    let prefix_w = if who.is_empty() { 0.0 } else { crate::measure::text_width(&format!("{who}: "), ts::META) };
+    let avail = list_w - 2.0 * space::S3 - layout::AVATAR_LG - space::S3 - 14.0 - prefix_w;
+    let (body, marks) = fit_snippet(&body, &marks, avail.max(40.0), ts::META);
     let mut spans: Vec<iced::widget::text::Span<'a, Msg>> = Vec::new();
     if !who.is_empty() {
         spans.push(span(format!("{who}: ")).color(c(b.p.text)));

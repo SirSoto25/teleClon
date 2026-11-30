@@ -1,23 +1,23 @@
 # Graph Report - teleClon  (2026-11-30)
 
 ## Corpus Check
-- 295 files · ~338,336 words
+- 295 files · ~338,896 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 13 file(s) not represented in the graph (top: (none) 2, .example 1, .opus 1)
 
 ## Summary
-- 7527 nodes · 20763 edges · 424 communities (224 shown, 200 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 1839 edges (avg confidence: 0.75)
+- 7529 nodes · 20771 edges · 411 communities (213 shown, 198 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 1843 edges (avg confidence: 0.75)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `50a9a81c`
+- Built from commit: `08eddd65`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - style.rs
-- App
+- find.rs
 - tokens.rs
 - Msg
 - Msg
@@ -33,7 +33,7 @@
 - player.rs
 - PeerRef
 - .update
-- topics.rs
+- widgets.rs
 - api.rs
 - tc-video/src/decode.rs
 - super
@@ -43,13 +43,13 @@
 - ForumMsg
 - tests_notify.rs
 - icon
-- User
+- cached/forum.rs
 - tc-ui/src/tests.rs
 - EntityKind
 - tc-mock/src/forum.rs
 - TcSession
 - MsgLayout
-- model.rs
+- read_sync.rs
 - dh.rs
 - tc-ui/src/gifs.rs
 - tc-ui/src/tests.rs
@@ -57,7 +57,6 @@
 - App
 - tc-ui/src/stickers.rs
 - tc-telegram/src/auth.rs
-- PeerRef
 - tc-telegram/src/secret.rs
 - e2e.rs
 - build_items
@@ -81,18 +80,18 @@
 - ChatKey
 - conversation.rs
 - restored
-- view/mod.rs
+- tests_files.rs
 - media_cache.rs
 - t1
 - secret.rs
 - messages.rs
-- FilesMsg
+- .on_files
 - tl.rs
 - rules.rs
 - decode.rs
 - tests_audio.rs
 - tc-ui/src/audio.rs
-- .download_to_disk
+- topics.rs
 - BackendResult
 - Store
 - reading.rs
@@ -101,7 +100,7 @@
 - SessionSnapshot
 - view/login.rs
 - app.rs
-- net.rs
+- tc-stickers/src/tests.rs
 - tc-mock/src/lib.rs
 - main.rs
 - make_logo.py
@@ -128,8 +127,8 @@
 - files.rs
 - send_dialog.rs
 - sticker_anim.rs
-- Action
-- Conversation
+- KeyVisualization
+- FilesMsg
 - GifAnims
 - jobs
 - reactions.rs
@@ -143,7 +142,7 @@
 - release
 - tests_reactions.rs
 - channel_group
-- tests_sticker_anim.rs
+- tests_newchat.rs
 - AudioError
 - tc-ui/src/media.rs
 - Track
@@ -157,22 +156,22 @@
 - meta
 - 0005-nombre-parlo.md
 - sticker_img.rs
-- find.rs
+- ByteLru<K, V>
 - tc-store/src/convert.rs
 - mp4.rs
 - App
 - view/audio.rs
 - VaultResult
 - tc-store/src/forum.rs
-- ChatSearch
-- .download_media
+- tc-ui/src/anim.rs
+- .download_profile_photo
 - tests_panel.rs
 - make_icons.py
 - ThemeKind
 - apply_media_extra
 - view/new_chat.rs
 - waveform.rs
-- tests/snapshot.rs
+- app/uploads.rs
 - linux.rs
 - .update_inner
 - app/notify.rs
@@ -182,13 +181,14 @@
 - error_text
 - tests_forum_badge.rs
 - LoginMsg
-- tc-telegram/src/auth.rs
+- SelfDestructTimer
 - tests/search.rs
 - Item
 - tests_downloads.rs
-- tests/mod.rs
+- .start
 - tests_forum.rs
 - layout_message
+- Field
 - tests_chat_actions.rs
 - Frame
 - Informe de emprendedor: qué molesta, qué falta y qué plan de mejoras para Parlo
@@ -204,19 +204,18 @@
 - on
 - build.rs
 - install-user.sh
-- arc
+- PlaybackState
 - env
 - build-macos.sh
-- .upload
 - build-linux.sh
-- tc-ui/src/anim.rs
+- MotionPreference
 - Category
 - windows.rs
 - src/login.rs
 - TextStyle
 - tests_newchat.rs
 - Cache
-- SecretError
+- tc-secret/src/session.rs
 - tests_media.rs
 - anim_tests.rs
 - Login
@@ -229,7 +228,7 @@
 - tc-mock/src/audio.rs
 - .get
 - ADR-0008: Stickers animados (TGS con rlottie; WebM estático)
-- tc-telegram/src/lib.rs
+- arc
 - PanelMsg
 - ADR-0009: Teclado de emojis
 - ADR-0010: GIFs (guardados, búsqueda, envío y animación)
@@ -237,42 +236,28 @@
 - emoji_es.rs
 - media_key
 - decode_mp4
-- palette.py
-- sweep.py
 - .apply_auth
-- PeerRef
-- FindMsg
-- Transfers
-- ConnTracker
+- .on_key
 - DlState
 - Review Focus
 - Event
 - Body
 - Plan de acción: los 5 primeros faltantes del informe de paridad
 - .history
-- DownloadError
 - .sticker_send_task
 - mux
 - Búsqueda global de mensajes — diseño
-- math
 - Informe de paridad: Parlo frente al cliente original
 - ADR-0011: Transferencias (subidas y descargas a disco con progreso y cancelación)
 - Nav
 - Bugs (replica-test, 2026-11-14)
 - StorePrefs
 - Usage
-- select.rs
 - error_text
 - ADR-0014: Búsqueda global de mensajes
-- .download_to_disk
 - flatten_updates
-- GifMsg
 - VaultError
-- tests_panel_shots.rs
-- Easing
 - ADR-0013: Notificaciones de escritorio (crate `tc-notify`)
-- Rekey
-- highlight_ranges
 - .next
 
 ## God Nodes (most connected - your core abstractions)
@@ -303,20 +288,20 @@
 - 1-file cycle: `crates/tc-stickers/src/anim.rs -> crates/tc-stickers/src/anim.rs`
 - 1-file cycle: `crates/tc-store/src/vault.rs -> crates/tc-store/src/vault.rs`
 - 1-file cycle: `crates/tc-theme/src/tokens.rs -> crates/tc-theme/src/tokens.rs`
-- 2-file cycle: `crates/tc-secret/src/session.rs -> crates/tc-secret/src/session/snapshot.rs -> crates/tc-secret/src/session.rs`
 - 2-file cycle: `crates/tc-video/src/decode.rs -> crates/tc-video/src/lib.rs -> crates/tc-video/src/decode.rs`
 - 2-file cycle: `crates/tc-video/src/lib.rs -> crates/tc-video/src/mp4.rs -> crates/tc-video/src/lib.rs`
-- 2-file cycle: `crates/tc-audio/src/decode.rs -> crates/tc-audio/src/lib.rs -> crates/tc-audio/src/decode.rs`
+- 2-file cycle: `crates/tc-notify/src/lib.rs -> crates/tc-notify/src/null.rs -> crates/tc-notify/src/lib.rs`
+- 2-file cycle: `crates/tc-secret/src/session.rs -> crates/tc-secret/src/session/snapshot.rs -> crates/tc-secret/src/session.rs`
 - 2-file cycle: `crates/tc-audio/src/lib.rs -> crates/tc-audio/src/player.rs -> crates/tc-audio/src/lib.rs`
+- 2-file cycle: `crates/tc-audio/src/decode.rs -> crates/tc-audio/src/lib.rs -> crates/tc-audio/src/decode.rs`
 - 2-file cycle: `crates/tc-mock/src/lib.rs -> crates/tc-mock/src/new_chats.rs -> crates/tc-mock/src/lib.rs`
 - 2-file cycle: `crates/tc-mock/src/forum.rs -> crates/tc-mock/src/lib.rs -> crates/tc-mock/src/forum.rs`
 - 2-file cycle: `crates/tc-mock/src/lib.rs -> crates/tc-mock/src/transfers.rs -> crates/tc-mock/src/lib.rs`
 - 2-file cycle: `crates/tc-telegram/src/auth.rs -> crates/tc-telegram/src/lib.rs -> crates/tc-telegram/src/auth.rs`
 - 2-file cycle: `crates/tc-telegram/src/lib.rs -> crates/tc-telegram/src/secret.rs -> crates/tc-telegram/src/lib.rs`
 - 2-file cycle: `crates/tc-secret/src/dh.rs -> crates/tc-secret/src/testing.rs -> crates/tc-secret/src/dh.rs`
-- 2-file cycle: `crates/tc-notify/src/lib.rs -> crates/tc-notify/src/null.rs -> crates/tc-notify/src/lib.rs`
-- 2-file cycle: `crates/tc-ui/src/app.rs -> crates/tc-ui/src/login.rs -> crates/tc-ui/src/app.rs`
 - 2-file cycle: `crates/tc-ui/src/app.rs -> crates/tc-ui/src/media.rs -> crates/tc-ui/src/app.rs`
+- 2-file cycle: `crates/tc-ui/src/app.rs -> crates/tc-ui/src/login.rs -> crates/tc-ui/src/app.rs`
 - 3-file cycle: `crates/tc-video/src/decode.rs -> crates/tc-video/src/mp4.rs -> crates/tc-video/src/lib.rs -> crates/tc-video/src/decode.rs`
 - 3-file cycle: `crates/tc-audio/src/decode.rs -> crates/tc-audio/src/lib.rs -> crates/tc-audio/src/player.rs -> crates/tc-audio/src/decode.rs`
 - 3-file cycle: `crates/tc-audio/src/decode.rs -> crates/tc-audio/src/ogg.rs -> crates/tc-audio/src/lib.rs -> crates/tc-audio/src/decode.rs`
@@ -329,27 +314,31 @@
 - **Implementaciones de ChatBackend (Mock, Cached, Telegram)** — docs_adr_0003_arquitectura_chatbackend, docs_adr_0003_arquitectura_mockbackend, docs_adr_0003_arquitectura_cachedbackend, docs_adr_0001_stack_grammers [INFERRED 0.85]
 - **Pila de chats secretos E2E** — docs_adr_0004_stickers_y_chats_secretos_secret_chats, docs_adr_0003_arquitectura_tc_secret, docs_adr_0001_stack_keyring, docs_adr_0004_stickers_y_chats_secretos_crypto_risk [INFERRED 0.85]
 
-## Communities (424 total, 200 thin omitted)
+## Communities (411 total, 198 thin omitted)
 
 ### Community 0 - "style.rs"
 Cohesion: 0.13
-Nodes (51): app_style(), avatar_ink(), avatar_radius(), badge(), bare_input(), border_fill(), Brasa, bubble() (+43 more)
+Nodes (52): filter_label(), app_style(), avatar_ink(), badge(), bare_input(), border_fill(), Brasa, bubble() (+44 more)
+
+### Community 1 - "find.rs"
+Cohesion: 0.06
+Nodes (30): CONV_SCROLL_ID, App, ChatSearch, DEBOUNCE, DEBOUNCE_TICK, esc_captured(), FIELD_ID, filter_from_digit() (+22 more)
 
 ### Community 2 - "tokens.rs"
 Cohesion: 0.03
 Nodes (58): AVATAR_LG, AVATAR_MD, AVATAR_RATIO, AVATAR_SM, AVATAR_XL, AVATAR_XS, BREAKPOINT_SPLIT, BREAKPOINT_TRIPLE (+50 more)
 
 ### Community 3 - "Msg"
-Cohesion: 0.03
-Nodes (74): Msg, AcceptSecret, AskDelete, AskDiscardSecret, Audio, Backend, CancelCompose, Chat (+66 more)
+Cohesion: 0.02
+Nodes (79): Msg, AcceptSecret, AskDelete, AskDiscardSecret, Audio, Backend, CancelCompose, Chat (+71 more)
 
 ### Community 4 - "Msg"
 Cohesion: 0.06
 Nodes (38): Arquitectura de teleClon, ADR-0001 Stack, ADR-0002 Dirección visual, ADR-0003 Arquitectura, ADR-0004 Stickers y chats secretos, BackendEvent, ChatBackend (trait), Modelo de concurrencia (runtime tokio único, actores) (+30 more)
 
 ### Community 7 - "tc-telegram/src/secret.rs"
-Cohesion: 0.13
-Nodes (5): now_secs(), Chat, Inner, Secrets, validate_dh()
+Cohesion: 0.12
+Nodes (6): now_secs(), Chat, Inner, memory_store_round_trip_and_censored_debug(), Secrets, validate_dh()
 
 ### Community 8 - "Sistema de diseño de teleClon — dirección «Brasa»"
 Cohesion: 0.14
@@ -357,7 +346,7 @@ Nodes (30): about_thirty_chats_sorted_with_pinned_first(), create_group_validate
 
 ### Community 9 - "conv.rs"
 Cohesion: 0.06
-Nodes (36): ENTITY_NAMES, DATE_H, EDGE_H, FILE_CARD_H, FILE_CARD_W, FWD_H, GAP_GROUP, GAP_IN_GROUP (+28 more)
+Nodes (35): DATE_H, EDGE_H, FILE_CARD_H, FILE_CARD_W, FWD_H, GAP_GROUP, GAP_IN_GROUP, GROUP_AVATAR (+27 more)
 
 ### Community 10 - "format.rs"
 Cohesion: 0.18
@@ -368,8 +357,8 @@ Cohesion: 0.15
 Nodes (13): INK, WHITE, AA_NORMAL, AA_UI, Alpha, Alphas, Rgb, bubble_out_gradient() (+5 more)
 
 ### Community 12 - "tc-ui/src/files.rs"
-Cohesion: 0.07
-Nodes (51): ALBUM_MAX, CAPTION_COUNTER_FROM, caption_len(), clases_por_extension(), classify(), clipboard_image_to_png(), FILE_WARN_BYTES, FileClass (+43 more)
+Cohesion: 0.09
+Nodes (31): ALBUM_MAX, CAPTION_COUNTER_FROM, caption_len(), clases_por_extension(), classify(), clipboard_image_to_png(), FILE_WARN_BYTES, FileClass (+23 more)
 
 ### Community 13 - "ci.yml"
 Cohesion: 0.07
@@ -377,31 +366,31 @@ Nodes (29): name, runs-on, steps, strategy, concurrency, cancel-in-progress, gro
 
 ### Community 14 - "ChatMsg"
 Cohesion: 0.03
-Nodes (65): App, ChatActions, ChatMsg, Archive, ArchivedLoaded, AskBlock, AskClear, AskDeleteChat (+57 more)
+Nodes (73): Easing, .ESTANDAR, .RAPIDO, .SALIDA, .SUAVE, action_error_text(), App, ChatActions (+65 more)
 
 ### Community 15 - "player.rs"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (19): Cmd, Paused, Play, Speed, Stop, Current, fake(), FakeOutput (+11 more)
 
 ### Community 16 - "PeerRef"
 Cohesion: 0.05
-Nodes (9): DialogsApi, MessagesApi, BackendResult, ThreadScope, PeerRef, Group, Secret, User (+1 more)
+Nodes (15): DialogsApi, MessagesApi, ProfileApi, unsupported(), BackendResult, ThreadScope, PeerRef, Group (+7 more)
 
 ### Community 17 - ".update"
 Cohesion: 0.11
 Nodes (18): BUNDLED, DISPLAY, DISPLAY_FAMILY, EMOJI_FAMILY, family(), MONO, MONO_FALLBACK, MONO_FAMILY (+10 more)
 
-### Community 18 - "topics.rs"
+### Community 18 - "widgets.rs"
 Cohesion: 0.07
-Nodes (33): topic_initial(), preview(), base(), ellipsize_to(), Font_, IcedMeasurer, Paragraph, SHAPING (+25 more)
+Nodes (28): fit_snippet(), fit_snippet_keeps_the_match_visible_and_adds_ellipsis(), Run, base(), ellipsize_to(), Font_, IcedMeasurer, Paragraph (+20 more)
 
 ### Community 19 - "api.rs"
 Cohesion: 0.16
 Nodes (15): ADR-0002: Dirección visual Brasa, Dirección Brasa (grafito cálido + acento persimón), Controlled para chrome, innovative para burbujas y fondo, Movimiento con muelles 119-221 ms y movimiento reducido, OKLCH como fuente de verdad y contraste WCAG AA (144 pares), docs/design/system.md y tokens.json, Tipografía libre (Atkinson Hyperlegible Next, Bricolage Grotesque, JetBrains Mono) e iconos Phosphor, Agente diseño (opus/high) (+7 more)
 
 ### Community 21 - "tc-video/src/decode.rs"
-Cohesion: 0.16
-Nodes (10): basura_o_vacio_es_error(), center(), decodifica_un_mp4_codificado_con_openh264(), dominant(), escala_y_reparte_segun_el_plan(), L, MAX_SAMPLES, encode_mp4() (+2 more)
+Cohesion: 0.21
+Nodes (9): basura_o_vacio_es_error(), center(), decodifica_un_mp4_codificado_con_openh264(), dominant(), escala_y_reparte_segun_el_plan(), MAX_SAMPLES, encode_mp4(), solid() (+1 more)
 
 ### Community 22 - "super"
 Cohesion: 0.11
@@ -417,7 +406,7 @@ Nodes (31): ANA, assert_well_formed(), content(), Delayed, DOC, doc_location(), 
 
 ### Community 25 - ".search_with"
 Cohesion: 0.10
-Nodes (7): messages_of(), MessagesApiSearch, decode_cursor(), encode_cursor(), filter_to_tl(), GrammersBackend, total_of()
+Nodes (6): messages_of(), decode_cursor(), encode_cursor(), filter_to_tl(), GrammersBackend, total_of()
 
 ### Community 26 - "ForumMsg"
 Cohesion: 0.06
@@ -431,9 +420,9 @@ Nodes (26): chat_key(), accion_marcar_como_leido(), ajustes_persisten_y_se_carga
 Cohesion: 0.19
 Nodes (12): ADR-0001: Stack técnico, grammers (MTProto en Rust), iced (UI en Rust, wgpu + tiny-skia), keyring (claves y sesión), rusqlite bundled con migraciones por PRAGMA user_version, tc-secret: chats secretos sans-IO con RustCrypto, tc-stickers: WebP, TGS con rlottie, WebM aplazado, ADR-0004: Stickers y chats secretos en el alcance (+4 more)
 
-### Community 29 - "User"
-Cohesion: 0.09
-Nodes (17): ProfileApi, AuthApi, AuthState, Checking, LoggedIn, LoggedOut, SignUpRequired, WaitingCode (+9 more)
+### Community 29 - "cached/forum.rs"
+Cohesion: 0.06
+Nodes (33): AuthApi, AuthState, Checking, LoggedIn, LoggedOut, SignUpRequired, WaitingCode, WaitingPassword (+25 more)
 
 ### Community 30 - "tc-ui/src/tests.rs"
 Cohesion: 0.24
@@ -449,15 +438,15 @@ Nodes (34): el_foro_tiene_temas_con_general_y_no_leidos_que_suman(), entrante_en
 
 ### Community 34 - "TcSession"
 Cohesion: 0.09
-Nodes (9): changes_mark_dirty_and_reset_forgets_everything(), debug_never_prints_the_auth_key(), rejects_garbage_and_unknown_versions(), roundtrip_keeps_keys_peers_and_state(), sample(), SESSION_FORMAT, SessionError, SessionFile (+1 more)
+Nodes (10): changes_mark_dirty_and_reset_forgets_everything(), debug_never_prints_the_auth_key(), MemorySessionStore, rejects_garbage_and_unknown_versions(), roundtrip_keeps_keys_peers_and_state(), sample(), SESSION_FORMAT, SessionError (+2 more)
 
 ### Community 35 - "MsgLayout"
 Cohesion: 0.21
 Nodes (11): Índice maestro de teleClon, architecture.md (crates, ChatBackend, SQLite, F01-F18), graphify-out (graph.html, GRAPH_REPORT.md, graph.json), Reglas de trabajo (log, ADR, clean-room, credenciales, regenerar grafo), Credenciales api_id/api_hash en .env local gitignored, graphify: instalación y uso, graphifyy en ./.venv local, Registro de skills usadas (+3 more)
 
-### Community 36 - "model.rs"
-Cohesion: 0.05
-Nodes (37): AudioInfo, DEFAULT_REACTIONS, Dialog, DialogsPage, display_name_joins_parts(), Draft, EntityKind, Bold (+29 more)
+### Community 36 - "read_sync.rs"
+Cohesion: 0.15
+Nodes (29): dialog(), msg_enum(), peer_user(), dialogs_page(), update_pump_maps_events_and_recovers_from_errors(), dialogs_map_pinned_muted_and_drafts(), ANA, ana() (+21 more)
 
 ### Community 37 - "dh.rs"
 Cohesion: 0.07
@@ -465,10 +454,10 @@ Nodes (27): dh_matches_independent_vector(), DhParams, DhSecret, exp(), FP, GA, 
 
 ### Community 38 - "tc-ui/src/gifs.rs"
 Cohesion: 0.08
-Nodes (28): demo_script(), ANIM_BUDGET, ANIM_PX, animates(), CACHE_BYTES, CELL_GAP, CELL_H, CELL_MIN_W (+20 more)
+Nodes (27): demo_script(), ANIM_BUDGET, ANIM_PX, CACHE_BYTES, CELL_GAP, CELL_H, CELL_MIN_W, decode() (+19 more)
 
 ### Community 39 - "tc-ui/src/tests.rs"
-Cohesion: 0.16
+Cohesion: 0.18
 Nodes (16): Backend, boot(), chat_secreto_huella_y_canal_de_solo_lectura(), entrante_en_vivo_reordena_la_lista(), enviar_optimista_confirmar_editar_reaccionar_borrar(), fallo_de_envio_y_reintento(), historial_paginado_carga_los_5000_sin_huecos(), lista_fijados_primero_busqueda_y_carpetas() (+8 more)
 
 ### Community 40 - "with"
@@ -476,52 +465,56 @@ Cohesion: 0.20
 Nodes (17): steps, steps, steps, steps, id, if, name, run (+9 more)
 
 ### Community 41 - "App"
-Cohesion: 0.10
-Nodes (11): Prefs, App, claves_ida_y_vuelta(), focus_window(), Notifs, parse_key(), png_of(), Target (+3 more)
+Cohesion: 0.09
+Nodes (12): Prefs, App, claves_ida_y_vuelta(), EventsHandle, focus_window(), Notifs, parse_key(), png_of() (+4 more)
 
 ### Community 42 - "tc-ui/src/stickers.rs"
 Cohesion: 0.12
 Nodes (32): StickerSetId, Sticker, StickerSet, ANIMATED_SET_ID, Art, art_index(), ART_PX, CELL_ART (+24 more)
 
+### Community 43 - "tc-telegram/src/auth.rs"
+Cohesion: 0.08
+Nodes (14): AuthInner, code_kind(), code_types_map(), GrammersBackend, Inner, migrate_dc(), next_kind(), phone_validation() (+6 more)
+
 ### Community 45 - "tc-telegram/src/secret.rs"
-Cohesion: 0.06
-Nodes (18): Entity, utf16_to_chars(), crypto(), EARLY_CAP, entities_from_secret(), entities_round_trip_through_utf16(), entities_to_secret(), history_page() (+10 more)
+Cohesion: 0.07
+Nodes (16): Entity, utf16_to_chars(), crypto(), EARLY_CAP, entities_from_secret(), entities_round_trip_through_utf16(), entities_to_secret(), history_page() (+8 more)
 
 ### Community 46 - "e2e.rs"
 Cohesion: 0.17
-Nodes (34): chat_n(), concurrent_rekey_converges_on_one_instance(), decreasing_in_seq_aborts_chat(), dh(), discard_local_and_remote(), duplicates_are_dropped(), fingerprint_mismatch_discards_chat(), forge() (+26 more)
+Nodes (35): DecryptedMessageLayer, chat_n(), concurrent_rekey_converges_on_one_instance(), decreasing_in_seq_aborts_chat(), dh(), discard_local_and_remote(), duplicates_are_dropped(), fingerprint_mismatch_discards_chat() (+27 more)
 
 ### Community 47 - "build_items"
 Cohesion: 0.31
 Nodes (9): replica/features.csv, Rasgos de marca (avatares cuadrado redondeado, burbujas sin cola, fondo de isolíneas), Agente recon (sonnet/medium), Recon map: Telegram Desktop (Linux), Componentes de UI (Burbuja de mensaje, Fila de chat, Compositor...), Core loop (chats, enviar/recibir, sincronizado), Matriz de funciones (features.csv, must/should/could/skip), Flujos F01-F16 (+1 more)
 
 ### Community 48 - "TelegramConfig"
-Cohesion: 0.17
-Nodes (11): ApiHash, ConfigError, Invalid, Missing, debug_hides_the_hash(), ENV_API_HASH, ENV_API_ID, FAKE_HASH (+3 more)
+Cohesion: 0.12
+Nodes (22): Choice, Mock, Telegram, choose(), FAKE_HASH, missing_credentials(), por_defecto_el_mock_sin_mirar_credenciales(), sin_credenciales_vuelve_al_mock_con_aviso_que_no_ensena_valores() (+14 more)
 
 ### Community 49 - "ADR-0003: Arquitectura del cliente (workspace, backend tras trait, caché SQLite, E2E sans-IO)"
 Cohesion: 0.35
 Nodes (12): tc-app, tc-audio, tc-core, tc-mock, tc-notify, tc-secret, tc-stickers, tc-store (+4 more)
 
 ### Community 50 - "cached.rs"
-Cohesion: 0.10
-Nodes (7): SecretChatsApi, SecretChatId, UserId, KeyVisual, NewGroup, SecretChat, Shared
+Cohesion: 0.08
+Nodes (9): ChatBackend, SecretChatsApi, StickersApi, UNSUPPORTED, SecretChatId, KeyVisual, SecretChat, LocalHit (+1 more)
 
 ### Community 52 - "crypto.rs"
 Cohesion: 0.07
-Nodes (31): decrypt(), derive(), encrypt(), encrypt_with_padding(), HEADER_LEN, ige_decrypt(), ige_encrypt(), IgeDec (+23 more)
+Nodes (30): decrypt(), derive(), encrypt(), encrypt_with_padding(), HEADER_LEN, ige_decrypt(), ige_encrypt(), IgeDec (+22 more)
 
 ### Community 53 - "Message"
-Cohesion: 0.07
-Nodes (36): unsupported(), el_tema_como_dialogo_conserva_lectura_y_no_leidos(), fijados_primero_y_luego_por_actividad(), ForumApi, ForumTopic, GENERAL_TOPIC, msg(), sort_topics() (+28 more)
+Cohesion: 0.08
+Nodes (18): ForumApi, ThreadRef, MsgId, RandomId, Message, OutgoingMedia, OutgoingText, TextEntity (+10 more)
 
 ### Community 54 - "tests/media.rs"
-Cohesion: 0.11
-Nodes (23): document_file_ref(), media_from_document(), media_from_tl(), photo_file_ref(), pick_sizes(), sticker_from_document(), audio_attr(), doc() (+15 more)
+Cohesion: 0.09
+Nodes (29): document_file_ref(), media_from_document(), media_from_tl(), photo_file_ref(), pick_sizes(), sticker_from_document(), PART_SIZE, MAX_SETS (+21 more)
 
 ### Community 55 - "dialogs.rs"
 Cohesion: 0.06
-Nodes (24): history_is_servable(), DIALOG_COLS, dialog_from_row(), draft_from_row(), drafts_set_clear_list(), list_orders_pinned_then_activity_and_filters_archived(), mark_read_and_missing_dialog_errors(), notify_scopes() (+16 more)
+Nodes (24): DIALOG_COLS, dialog_from_row(), draft_from_row(), drafts_set_clear_list(), list_orders_pinned_then_activity_and_filters_archived(), mark_read_and_missing_dialog_errors(), notify_scopes(), scope_parts() (+16 more)
 
 ### Community 56 - "tc-stickers/src/lib.rs"
 Cohesion: 0.67
@@ -532,16 +525,16 @@ Cohesion: 0.11
 Nodes (6): current_topic(), GrammersBackend, in_topic(), Inner, topic_from_tl(), topic_of()
 
 ### Community 60 - "Backend"
-Cohesion: 0.24
-Nodes (10): PAGE, abre_en_el_primer_no_leido_con_contexto_y_sin_marcar_todo(), boot(), ids(), ir_al_final_carga_los_ultimos_y_lo_nuevo_espera_fuera_de_la_ventana(), lectura_progresiva_con_espera(), NOW, open() (+2 more)
+Cohesion: 0.13
+Nodes (18): PAGE, abre_en_el_primer_no_leido_con_contexto_y_sin_marcar_todo(), boot(), ids(), ir_al_final_carga_los_ultimos_y_lo_nuevo_espera_fuera_de_la_ventana(), lectura_progresiva_con_espera(), NOW, open() (+10 more)
 
 ### Community 61 - "tc-store/src/lib.rs"
-Cohesion: 0.09
-Nodes (22): account_db_path(), APP_DIR, DATA_DIR_NAME, default_data_dir(), LEGACY_APP_DIR, MIGRATIONS, resolve_data_dir(), SCHEMA_VERSION (+14 more)
+Cohesion: 0.11
+Nodes (18): account_db_path(), APP_DIR, DATA_DIR_NAME, default_data_dir(), LEGACY_APP_DIR, MIGRATIONS, resolve_data_dir(), SCHEMA_VERSION (+10 more)
 
 ### Community 64 - "crate::Inner"
 Cohesion: 0.08
-Nodes (10): crate::Inner, GIF_BOT, gif_from_document(), GifCatalog, input_doc(), CachedSet, crate::Inner, MAX_SETS (+2 more)
+Nodes (8): crate::Inner, gif_from_document(), GifCatalog, input_doc(), CachedSet, crate::Inner, set_of(), StickerCatalog
 
 ### Community 65 - "pack.rs"
 Cohesion: 0.09
@@ -552,47 +545,43 @@ Cohesion: 0.07
 Nodes (25): Action, Capabilities, ChatKey, event_channel(), EventSender, Notification, Notifier, NotifyEvent (+17 more)
 
 ### Community 67 - "conversation.rs"
-Cohesion: 0.12
-Nodes (33): App, now(), MsgLayout, GroupPos, First, Last, Middle, Single (+25 more)
+Cohesion: 0.10
+Nodes (39): AnimKey, ChatSwitch, Overlay, SendButton, App, now(), Conversation, MsgLayout (+31 more)
 
 ### Community 68 - "restored"
 Cohesion: 0.08
-Nodes (60): msg_enum(), peer_user(), updates(), user_enum(), dialogs_page(), dialogs_paginate_with_server_offsets(), edit_delete_react_and_read(), flood_wait_short_is_slept_long_is_returned() (+52 more)
+Nodes (58): affected_history(), affected_messages(), block_pin_message_and_info_errors(), clear_and_delete_private_chat_repeat_until_done(), is_user(), leave_and_delete_groups_and_channels(), pin_limit_and_mute_until(), setup() (+50 more)
 
-### Community 69 - "view/mod.rs"
-Cohesion: 0.16
-Nodes (16): App, experimental_note(), key_panel(), new_secret_panel(), overlay(), photo_viewer(), toasts(), ttl_panel() (+8 more)
+### Community 69 - "tests_files.rs"
+Cohesion: 0.25
+Nodes (19): boot(), cancelar_a_mitad_quita_la_burbuja_sin_marcar_fallo(), elegir_archivos_abre_el_dialogo_y_cerrar_devuelve_el_texto(), en_un_tema_del_foro_va_al_tema_y_respeta_el_tema_cerrado(), enter_envia_y_los_atajos_esperan_con_el_dialogo_abierto(), envio_con_progreso_y_confirmacion(), fallo_y_reintento(), file() (+11 more)
 
 ### Community 70 - "media_cache.rs"
 Cohesion: 0.10
 Nodes (18): account_cache_lives_next_to_the_database_and_survives_reopen(), check_key(), create_private_dir(), fetch_cached(), fetch_cached_goes_to_the_network_once_and_never_for_secrets(), io(), keys_depend_on_id_and_size_and_skip_secrets(), layer_forwards_global_search() (+10 more)
 
 ### Community 71 - "t1"
-Cohesion: 0.06
-Nodes (39): PANEL_H, card_body(), dir_panel(), dl(), icon_button(), link(), link_color(), CELL (+31 more)
+Cohesion: 0.07
+Nodes (43): PANEL_H, with_weight(), card_body(), dir_panel(), dl(), icon_button(), link(), link_color() (+35 more)
 
 ### Community 72 - "secret.rs"
 Cohesion: 0.11
 Nodes (18): chat(), CHAT_COLS, chat_from_row(), chat_roundtrip_and_fk(), messages_idempotent_blob_roundtrip_and_page(), msg(), MSG_COLS, msg_from_row() (+10 more)
 
 ### Community 73 - "messages.rs"
-Cohesion: 0.15
-Nodes (16): COLS, fill(), from_row(), fts_query(), fts_search_accents_prefix_scope_and_delete(), ids(), media_msg(), pagination_by_anchor() (+8 more)
-
-### Community 74 - "FilesMsg"
-Cohesion: 0.10
-Nodes (19): Message, App, drop_event(), FilesMsg, Cancel, Caption, Close, Compress (+11 more)
+Cohesion: 0.16
+Nodes (15): COLS, fill(), from_row(), fts_query(), fts_search_accents_prefix_scope_and_delete(), ids(), media_msg(), pagination_by_anchor() (+7 more)
 
 ### Community 75 - "tl.rs"
-Cohesion: 0.05
-Nodes (53): Action, AbortKey, AcceptKey, CommitKey, DeleteMessages, FlushHistory, Noop, NotifyLayer (+45 more)
+Cohesion: 0.04
+Nodes (63): Action, AbortKey, AcceptKey, CommitKey, DeleteMessages, FlushHistory, Noop, NotifyLayer (+55 more)
 
 ### Community 76 - "rules.rs"
 Cohesion: 0.10
 Nodes (59): ACTION_MARK_READ, ajustes_por_tipo(), APP_NAME, archivado_no_silenciado_depende_del_ajuste(), archivado_y_silenciado_nunca_avisa(), avisa_con_foco_si_el_chat_no_es_el_abierto(), avisa_sin_foco_aunque_el_chat_este_abierto(), away() (+51 more)
 
 ### Community 77 - "decode.rs"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (17): check_tone(), copy_out(), decode_all(), decodes_music_formats(), decodes_stereo_opus(), decodes_telegram_style_voice_note(), fixture(), freq() (+9 more)
 
 ### Community 78 - "tests_audio.rs"
@@ -600,28 +589,28 @@ Cohesion: 0.19
 Nodes (17): AudioBytes, TrackState, Failed, Idle, Loading, Paused, Playing, boot() (+9 more)
 
 ### Community 79 - "tc-ui/src/audio.rs"
-Cohesion: 0.06
-Nodes (31): PlaybackState, Ended, Failed, Paused, Playing, Starting, SPEEDS, App (+23 more)
+Cohesion: 0.08
+Nodes (25): SPEEDS, App, AUDIO_H, audio_of(), AudioMsg, CycleSpeed, Loaded, Seek (+17 more)
 
-### Community 80 - ".download_to_disk"
-Cohesion: 0.26
-Nodes (5): check_dest(), crate::Inner, GrammersBackend, known_total(), media_location()
+### Community 80 - "topics.rs"
+Cohesion: 0.17
+Nodes (19): topic_initial(), in_column(), body(), forum(), header(), ICON_HEAD, ICON_LIST, ITEM_H (+11 more)
 
 ### Community 81 - "BackendResult"
 Cohesion: 0.07
-Nodes (8): Anchor, After, Around, Before, Latest, CachedBackend<B>, is_transient(), Shared<B>
+Nodes (5): Dialog, DialogsPage, CachedBackend<B>, is_transient(), Shared<B>
 
 ### Community 82 - "Store"
 Cohesion: 0.13
-Nodes (12): favorites(), recents_order_dedupe_cap_and_cascade(), seed(), SET_COLS, set_from_row(), sets_and_stickers(), STICKER_COLS, sticker_from_row() (+4 more)
+Nodes (13): favorites(), RECENT_CAP, recents_order_dedupe_cap_and_cascade(), seed(), SET_COLS, set_from_row(), sets_and_stickers(), STICKER_COLS (+5 more)
 
 ### Community 83 - "reading.rs"
 Cohesion: 0.10
 Nodes (20): App, Carry, desplazamiento_deja_la_marca_arriba_con_contexto(), first_unread(), FLUSH_EVERY, from_bottom_for(), height_after(), initial_anchor() (+12 more)
 
 ### Community 84 - "tc-secret/src/session.rs"
-Cohesion: 0.06
-Nodes (43): Role, Initiator, Responder, Entropy, &mut E, OsEntropy, random_i64(), random_up_to() (+35 more)
+Cohesion: 0.09
+Nodes (22): Role, Initiator, Responder, Entropy, Message, Abort, nonzero_random_id(), Output (+14 more)
 
 ### Community 85 - "EntityKind"
 Cohesion: 0.11
@@ -632,39 +621,39 @@ Cohesion: 0.08
 Nodes (19): Queued, MAGIC, Rd, Rd<'a>, read_ready(), RK_ACCEPTED, RK_COMMITTED, RK_IDLE (+11 more)
 
 ### Community 87 - "view/login.rs"
-Cohesion: 0.29
+Cohesion: 0.27
 Nodes (22): card_screen(), CARD_W, code(), connecting(), divider(), field(), field_error(), ghost() (+14 more)
 
 ### Community 88 - "app.rs"
-Cohesion: 0.07
-Nodes (28): Auth, auth_events(), AuthHandle, Connector, DemoStep, Do, Exit, ScrollUp (+20 more)
+Cohesion: 0.06
+Nodes (28): Auth, auth_events(), AuthHandle, BackendHandle, Connector, DemoStep, Do, Exit (+20 more)
 
-### Community 89 - "net.rs"
+### Community 89 - "tc-stickers/src/tests.rs"
 Cohesion: 0.13
-Nodes (17): startup(), errors_map_to_domain(), flood_wait_policy_sleeps_only_short_waits(), is_network(), is_session_gone(), map_error(), Net, only_specific_401s_end_the_session() (+9 more)
+Nodes (15): cache_evicts_least_recently_used_by_bytes(), cache_get_or_insert_computes_once(), gradient(), key(), LOTTIE, pack_stickers_are_distinct_and_survive_webp(), render_without_lottie_reports_disabled(), tgs_bomb_is_rejected() (+7 more)
 
 ### Community 90 - "tc-mock/src/lib.rs"
-Cohesion: 0.09
-Nodes (21): animated_sticker_set(), BIG_CHAT_LEN, build(), CHANNEL_POSTS, gen_channel(), gen_history(), GROUPS, incoming_text() (+13 more)
+Cohesion: 0.06
+Nodes (27): ANIMATED_SET_ID, animated_sticker_set(), BIG_CHAT, BIG_CHAT_LEN, build(), CHANNEL_POSTS, gen_channel(), gen_history() (+19 more)
 
 ### Community 91 - "main.rs"
 Cohesion: 0.08
 Nodes (19): asignaciones_comillas_y_comentarios(), el_entorno_manda_sobre_el_archivo_salvo_si_esta_vacio(), EnvFile, lookup(), unquote(), account_id(), env_flag(), env_u64() (+11 more)
 
 ### Community 92 - "make_logo.py"
-Cohesion: 0.22
-Nodes (11): catmull(), dot_center(), f(), horizontal(), main(), motif(), svg(), symbol() (+3 more)
+Cohesion: 0.06
+Nodes (26): classify(), main(), report(), scan(), build(), enc(), in_gamut(), lum() (+18 more)
 
 ### Community 94 - "super"
-Cohesion: 0.11
-Nodes (8): Store, unread_mark_and_clear_history(), Result, COLS, from_row(), settings_crud_and_prefix(), Store, LOCAL_SEND_PX
+Cohesion: 0.07
+Nodes (17): Store, unread_mark_and_clear_history(), Error, Invalid, Io, NoDataDir, NotFound, SchemaTooNew (+9 more)
 
 ### Community 95 - "cached_tests.rs"
 Cohesion: 0.08
 Nodes (42): a_user_chat(), all(), cached(), clear_and_delete_reach_the_cache(), offline_list(), removal_events_are_persisted(), unread_mark_read_mute_and_pin_persist(), CachedBackend (+34 more)
 
 ### Community 96 - "tc-mock/src/dialog_actions.rs"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (14): Acts, all(), block_info_and_pinned_messages(), check_pin_limit(), clear_history_keeps_the_row_delete_removes_it(), deleting_a_secret_chat_discards_it(), leave_only_groups_and_channels_cannot_be_cleared(), mock() (+6 more)
 
 ### Community 97 - "2. Casos por flujo"
@@ -676,28 +665,28 @@ Cohesion: 0.40
 Nodes (4): Garantías locales, Lo que NO está hecho o NO está verificado, Módulos, tc-secret
 
 ### Community 99 - "uploads.rs"
-Cohesion: 0.10
-Nodes (14): Error, Invalid, Io, NoDataDir, NotFound, SchemaTooNew, Sqlite, UploadRow (+6 more)
+Cohesion: 0.16
+Nodes (7): UploadRow, COLS, destination_rules_and_cascade(), from_row(), lifecycle_progress_resume_and_purge(), new_upload(), Store
 
 ### Community 102 - "Output"
 Cohesion: 0.12
 Nodes (3): Output, RodioOutput, NoDevice
 
 ### Community 103 - "StoreError"
-Cohesion: 0.12
-Nodes (13): backend(), decode(), Rd, Rd<'a>, VaultSessionStore, file_store_is_private_and_atomic(), FileSessionStore, MemorySessionStore (+5 more)
+Cohesion: 0.16
+Nodes (12): backend(), decode(), Rd, Rd<'a>, VaultSessionStore, file_store_is_private_and_atomic(), FileSessionStore, SessionStore (+4 more)
 
 ### Community 104 - "BackendEvent"
-Cohesion: 0.05
-Nodes (29): ChatBackend, StickersApi, UNSUPPORTED, BackendEvent, Connection, DialogRemoved, DialogUpserted, Download (+21 more)
+Cohesion: 0.04
+Nodes (47): BackendEvent, Connection, DialogRemoved, DialogUpserted, Download, ForumTopicsChanged, ForumTopicUpserted, HistoryCleared (+39 more)
 
 ### Community 105 - "sidebar.rs"
 Cohesion: 0.15
-Nodes (18): LIST_SCROLL_ID, active(), badge_at(), chat_row(), folder_icon(), LINE_H, list(), rail() (+10 more)
+Nodes (18): LIST_SCROLL_ID, preview(), active(), badge_at(), chat_row(), folder_icon(), LINE_H, list() (+10 more)
 
 ### Community 106 - "duration"
-Cohesion: 0.07
-Nodes (25): UpdateBatch, ScriptSource, ChanSource, ANA, BETO, ChanSource, CHAT, fingerprint() (+17 more)
+Cohesion: 0.06
+Nodes (30): UpdateBatch, Fake, Handler, logged_session(), logged_session_as(), ME_ID, ok(), ScriptSource (+22 more)
 
 ### Community 107 - "StickerError"
 Cohesion: 0.08
@@ -708,36 +697,36 @@ Cohesion: 0.25
 Nodes (4): StickerId, DEFAULT_RECENTS, Favorites, Recents
 
 ### Community 109 - "tc-telegram/src/reactions.rs"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (14): av(), Available, chat_allowed(), CHAT_TTL, ChatAllowed, All, None, Some (+6 more)
 
 ### Community 110 - "tests/forum.rs"
-Cohesion: 0.16
-Nodes (18): notify(), peer_channel(), CH, el_canal_con_forum_es_un_foro_y_las_respuestas_al_tema_no_son_respuestas(), el_silencio_de_cada_tema_viene_de_sus_notify_settings(), envio_en_tema_lleva_top_msg_id_y_actualiza_el_tema(), forum_channel(), group() (+10 more)
+Cohesion: 0.21
+Nodes (17): notify(), peer_channel(), CH, el_canal_con_forum_es_un_foro_y_las_respuestas_al_tema_no_son_respuestas(), el_silencio_de_cada_tema_viene_de_sus_notify_settings(), envio_en_tema_lleva_top_msg_id_y_actualiza_el_tema(), forum_channel(), group() (+9 more)
+
+### Community 111 - ".active_tgs"
+Cohesion: 0.10
+Nodes (10): ActiveTgs, App, AnimMsg, Focus, Frames, Hover, Loaded, Tick (+2 more)
 
 ### Community 112 - "folders.rs"
-Cohesion: 0.19
-Nodes (8): COLS, folder(), folder_peers_replace_and_cascade(), folders_crud_order_and_reorder(), from_row(), Store, FolderPeerRow, FolderRow
+Cohesion: 0.23
+Nodes (6): folder(), folder_peers_replace_and_cascade(), folders_crud_order_and_reorder(), Store, FolderPeerRow, FolderRow
 
 ### Community 113 - "files.rs"
 Cohesion: 0.17
 Nodes (7): cache_index_orders_by_last_use(), CacheEntry, media_refs_follow_their_media(), MediaRefRow, peer_photos_roundtrip_and_never_for_secrets(), photo_kind(), Store
 
 ### Community 114 - "send_dialog.rs"
-Cohesion: 0.09
-Nodes (30): AnimKey, ChatSwitch, Overlay, SendButton, COMPOSER_ID, SendDialog, Upload, Uploads (+22 more)
+Cohesion: 0.14
+Nodes (22): Upload, Media, BAR_H, big_preview(), cancel_button(), compress_choice(), dialog(), dialog_notes() (+14 more)
 
 ### Community 115 - "sticker_anim.rs"
-Cohesion: 0.08
-Nodes (30): Playback, AnimMsg, Focus, Frames, Hover, Loaded, Tick, Unhover (+22 more)
+Cohesion: 0.10
+Nodes (22): Playback, carga_una_vez_y_reintenta_tras_fallo(), DATA_CACHE_BYTES, FRAME_CACHE_BYTES, FULL, Job, Load, Render (+14 more)
 
-### Community 116 - "Action"
-Cohesion: 0.07
-Nodes (11): TypingAction, Cancel, Typing, SelfDestructTimer, KeyVisualization, key_visualization_matches_independent_vector(), layer(), tl_known_encoding() (+3 more)
-
-### Community 117 - "Conversation"
-Cohesion: 0.16
-Nodes (9): SendState, Failed, Pending, Sent, Conversation, is_local(), msg(), pendiente_se_sustituye_por_el_real() (+1 more)
+### Community 117 - "FilesMsg"
+Cohesion: 0.11
+Nodes (17): drop_event(), FilesMsg, Cancel, Caption, Close, Compress, Dropped, Hover (+9 more)
 
 ### Community 118 - "GifAnims"
 Cohesion: 0.20
@@ -752,20 +741,20 @@ Cohesion: 0.29
 Nodes (7): message_exists(), my_reaction_moves_between_emojis(), r(), set_get_replace_and_unknown_message(), setup(), Store, ReactionRow
 
 ### Community 121 - "SearchQuery"
-Cohesion: 0.13
-Nodes (13): fold(), has_link(), SearchFilter, All, Files, Links, Photos, Videos (+5 more)
+Cohesion: 0.08
+Nodes (24): EntityKind, Bold, Code, Hashtag, Italic, Mention, Pre, Spoiler (+16 more)
 
 ### Community 122 - "vault.rs"
-Cohesion: 0.25
-Nodes (16): CHUNK_HEADER_LEN, CHUNK_MAGIC, chunked_vault_reports_missing_parts_and_keeps_magic_values_intact(), chunked_vault_splits_large_values_and_cleans_up(), clear_session(), delete_secret_chat_key(), key_ref_is_a_name_not_a_secret(), load_secret_chat_key() (+8 more)
+Cohesion: 0.19
+Nodes (17): CHUNK_HEADER_LEN, CHUNK_MAGIC, chunked_vault_reports_missing_parts_and_keeps_magic_values_intact(), chunked_vault_splits_large_values_and_cleans_up(), ChunkedVault, delete_secret_chat_key(), key_ref_is_a_name_not_a_secret(), KEYRING_MAX_ENTRY (+9 more)
 
 ### Community 123 - "Marca propia — Parlo"
 Cohesion: 0.07
 Nodes (26): ADR-0006: Empaquetado multiplataforma (Windows, macOS, Linux), Consecuencias, Decisiones, 1. Criterios de nombre, 2. Candidatos (6-8), 3. Chequeos que debe hacer el usuario, 4. Voz y tono (español), 5. Brief de logo (+18 more)
 
 ### Community 124 - "Timestamp"
-Cohesion: 0.11
-Nodes (19): EmojiUse, Gif, GIF_MIME, GifPage, InlineResult, blocking(), EMOJI_KEEP, emoji_usage() (+11 more)
+Cohesion: 0.07
+Nodes (33): BackendError, Cancelled, Crypto, FloodWait, Forbidden, Internal, InvalidInput, Network (+25 more)
 
 ### Community 125 - "tc-store"
 Cohesion: 0.29
@@ -784,16 +773,16 @@ Cohesion: 0.25
 Nodes (8): release, permissions, contents, if, name, needs, permissions, runs-on
 
 ### Community 130 - "tests_reactions.rs"
-Cohesion: 0.18
+Cohesion: 0.22
 Nodes (10): apply_mine(), reaction_error_text(), account_stickers_load_in_the_picker_and_in_bubbles(), boot(), decoded(), my_reaction_moves_like_the_server_does(), NOW, own_note() (+2 more)
 
 ### Community 131 - "channel_group"
 Cohesion: 0.08
-Nodes (31): forward_name(), message_from_tl(), service_text(), apply_batch(), channel_group(), chat_group(), group_ids_roundtrip_and_never_collide(), chat_photo() (+23 more)
+Nodes (33): MAX_TEXT, MessagesApiSearch, MAX_DELETE_ROUNDS, GIF_BOT, channel_group(), channel_of(), CHANNEL_OFFSET, chat_group() (+25 more)
 
-### Community 133 - "tests_sticker_anim.rs"
-Cohesion: 0.33
-Nodes (8): app_with_tgs_bubble(), el_fotograma_animado_llega_a_la_burbuja_y_se_congela_sin_foco(), el_reloj_solo_corre_con_un_tgs_visible_con_foco_y_sin_movimiento_reducido(), en_el_selector_se_anima_el_sticker_bajo_el_raton(), FILE, MOVING, NOW, tgs_sticker()
+### Community 133 - "tests_newchat.rs"
+Cohesion: 0.28
+Nodes (16): boot(), buscar_por_usuario_fuera_de_los_contactos_y_abrir_el_chat(), crear_grupo_valida_crea_y_abre_el_grupo(), el_filtro_ignora_acentos_y_mayusculas_y_busca_por_usuario(), elegir_un_contacto_abre_su_chat_sin_enviar_nada(), error(), key(), lookup() (+8 more)
 
 ### Community 134 - "AudioError"
 Cohesion: 0.11
@@ -801,7 +790,7 @@ Nodes (16): AudioStream, open(), OpusStream, AudioError, Corrupt, NoDevice, Unsu
 
 ### Community 135 - "tc-ui/src/media.rs"
 Cohesion: 0.07
-Nodes (34): AVATAR_PX, avatars_are_square_and_downscaled(), bubble_aspect(), BUBBLE_ASPECT, bubble_photos_are_cropped_to_the_layout_ratio(), BUBBLE_PX, CACHE_BYTES, cache_tracks_loads_failures_and_evicts_least_recently_used() (+26 more)
+Nodes (31): AVATAR_PX, avatars_are_square_and_downscaled(), bubble_aspect(), BUBBLE_ASPECT, bubble_photos_are_cropped_to_the_layout_ratio(), BUBBLE_PX, CACHE_BYTES, cache_tracks_loads_failures_and_evicts_least_recently_used() (+23 more)
 
 ### Community 138 - "Tone"
 Cohesion: 0.16
@@ -809,7 +798,7 @@ Nodes (10): apply(), Tone, .ALL, Dark, Default, Light, Medium, MediumDark (+2 mo
 
 ### Community 139 - "stores.rs"
 Cohesion: 0.10
-Nodes (26): aad(), AAD_PREFIX, dh(), disk_bytes(), encode(), existing_session_json_is_migrated_once_and_deleted(), FIXED_LEN, media_cache() (+18 more)
+Nodes (27): aad(), AAD_PREFIX, dh(), disk_bytes(), encode(), existing_session_json_is_migrated_once_and_deleted(), FIXED_LEN, media_cache() (+19 more)
 
 ### Community 140 - "tests_m2.rs"
 Cohesion: 0.18
@@ -820,8 +809,8 @@ Cohesion: 0.29
 Nodes (7): WINDOWS_CERT_PASSWORD, WINDOWS_CERT_PFX_BASE64, windows, env, name, needs, runs-on
 
 ### Community 142 - ".toast"
-Cohesion: 0.20
-Nodes (4): App, Dl, Failed, Downloads
+Cohesion: 0.21
+Nodes (5): App, Dl, DirPicked, Downloads, pick_folder()
 
 ### Community 143 - "Plan de pruebas Parlo (replica-test, app de escritorio Rust)"
 Cohesion: 0.10
@@ -836,16 +825,12 @@ Cohesion: 0.40
 Nodes (5): meta, name, outputs, runs-on, version
 
 ### Community 147 - "sticker_img.rs"
-Cohesion: 0.06
-Nodes (37): MediaApi, FileKind, Document, Photo, FileRef, MediaVariant, Full, Thumb (+29 more)
-
-### Community 149 - "find.rs"
-Cohesion: 0.15
-Nodes (12): CONV_SCROLL_ID, DEBOUNCE, DEBOUNCE_TICK, esc_captured(), FIELD_ID, filter_from_digit(), filter_label(), FILTERS (+4 more)
+Cohesion: 0.04
+Nodes (49): MediaApi, FileKind, Document, Photo, FileRef, MediaKind, Audio, File (+41 more)
 
 ### Community 150 - "tc-store/src/convert.rs"
 Cohesion: 0.07
-Nodes (48): voice_notes_and_music_survive_the_cache(), apply_dialogs(), apply_history(), cached_dialogs(), cached_history(), decode_entities(), decode_sticker(), decode_sticker_file() (+40 more)
+Nodes (49): voice_notes_and_music_survive_the_cache(), apply_dialogs(), apply_history(), cached_dialogs(), cached_history(), decode_entities(), decode_sticker(), decode_sticker_file() (+41 more)
 
 ### Community 151 - "mp4.rs"
 Cohesion: 0.19
@@ -856,48 +841,48 @@ Cohesion: 0.17
 Nodes (3): AnimTarget, App, Gif
 
 ### Community 153 - "view/audio.rs"
-Cohesion: 0.08
-Nodes (23): TrackView, handle(), HANDLES, icon(), icon_fill(), icon_turned(), icons!, TURNED (+15 more)
+Cohesion: 0.07
+Nodes (25): Media, TrackView, animates(), handle(), HANDLES, icon(), icon_fill(), icon_turned() (+17 more)
 
 ### Community 154 - "VaultResult"
 Cohesion: 0.19
-Nodes (6): DeadVault, DeadVault, check_key(), MemoryVault, Secret, VaultResult
+Nodes (8): DeadVault, DeadVault, check_key(), clear_session(), MemoryVault, Secret, SecretVault, VaultResult
 
 ### Community 155 - "tc-store/src/forum.rs"
 Cohesion: 0.11
 Nodes (8): COLS, from_row(), Store, temas_marca_de_foro_y_mensajes_por_tema(), TopicRow, group_roundtrip_update_and_lookup(), Store, GroupRow
 
-### Community 156 - "ChatSearch"
-Cohesion: 0.12
-Nodes (7): ChatSearch, FindState, Failed, Idle, Loading, Ready, Saved
+### Community 156 - "tc-ui/src/anim.rs"
+Cohesion: 0.21
+Nodes (11): Spring, .ESTANDAR, .RAPIDO, .REBOTE, .SUAVE, SpringState, Anim, Animator (+3 more)
 
 ### Community 158 - "tests_panel.rs"
 Cohesion: 0.49
 Nodes (9): boot_in_chat(), emoji_en_el_cursor_recientes_busqueda_y_tono(), gifs_guardados_busqueda_envio_y_reintento(), gm(), los_gif_reales_se_animan_con_el_reloj_compartido(), NOW, pestanas_atajos_y_cierre(), pm() (+1 more)
 
 ### Community 161 - "make_icons.py"
-Cohesion: 0.21
+Cohesion: 0.19
 Nodes (8): app_png(), decode_png(), icns(), ico(), ico_dib(), _inner(), main(), rasterize()
 
 ### Community 162 - "ThemeKind"
-Cohesion: 0.13
-Nodes (17): BIG_CHAT, MockConfig, ThemeKind, Dark, Light, app(), capturas_de_busqueda_global(), NOW (+9 more)
+Cohesion: 0.14
+Nodes (16): MockConfig, ThemeKind, Dark, Light, app(), capturas_de_busqueda_global(), NOW, search() (+8 more)
 
 ### Community 164 - "apply_media_extra"
 Cohesion: 0.23
 Nodes (4): apply_media_extra(), MediaExtraRow, Store, voice()
 
 ### Community 165 - "view/new_chat.rs"
-Cohesion: 0.29
-Nodes (12): FILTER_ID, NewChat, NewChatTab, Group, Message, TITLE_ID, field(), nm() (+4 more)
+Cohesion: 0.42
+Nodes (10): NewChat, NewChatTab, Group, Message, field(), nm(), panel(), person() (+2 more)
 
 ### Community 166 - "waveform.rs"
 Cohesion: 0.39
 Nodes (8): decode(), decodes_known_bit_layout(), encode(), from_samples(), MAX, resample(), resample_and_from_samples(), roundtrip_any_length()
 
-### Community 167 - "tests/snapshot.rs"
-Cohesion: 0.18
-Nodes (13): StateKind, Discarded, Incoming, Ready, Requested, corrupt_or_foreign_snapshots_are_rejected(), dh(), NOW (+5 more)
+### Community 167 - "app/uploads.rs"
+Cohesion: 0.16
+Nodes (6): COMPOSER_ID, SendDialog, Uploads, CAPTION_ID, MAX_CAPTION_CHARS, dialog_title()
 
 ### Community 168 - "linux.rs"
 Cohesion: 0.21
@@ -905,7 +890,7 @@ Nodes (9): AppInfo, aviso_real(), DbusNotifier, DEFAULT_ACTION, DEST, Ids, ids_r
 
 ### Community 169 - ".update_inner"
 Cohesion: 0.08
-Nodes (15): BubbleOpacity, BubbleY, Reply, Edit, Files, Find, ImageLoaded, Key (+7 more)
+Nodes (4): BubbleOpacity, BubbleY, Reply, App
 
 ### Community 170 - "app/notify.rs"
 Cohesion: 0.05
@@ -916,7 +901,7 @@ Cohesion: 0.08
 Nodes (24): Inner, AMPLITUDE, cell_segments(), ContourParams, .DEFAULT, .SECRET, contours(), field() (+16 more)
 
 ### Community 172 - "MsgId"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (3): Inner, reply_to(), topic_reply_to()
 
 ### Community 173 - "Suppress"
@@ -924,8 +909,8 @@ Cohesion: 0.12
 Nodes (15): ChatKind, Channel, Group, Private, Secret, Suppress, Archived, ChatOpen (+7 more)
 
 ### Community 174 - "error_text"
-Cohesion: 0.10
-Nodes (26): Compose, Edit, Normal, error_text(), Overlay, Delete, DownloadDir, Key (+18 more)
+Cohesion: 0.21
+Nodes (16): Compose, Edit, Normal, boot_open(), f04_doble_enter_no_duplica_el_mensaje(), f04_reintento_conserva_random_id_y_no_duplica_en_el_backend(), f04_texto_con_emoji_acentos_y_saltos_se_envia_integro(), f04_texto_de_mas_de_4096_avisa_y_no_deja_burbuja() (+8 more)
 
 ### Community 175 - "tests_forum_badge.rs"
 Cohesion: 0.20
@@ -935,13 +920,9 @@ Nodes (15): ChatBadge, boot(), foro_con_avisos_cuenta_la_suma_de_sus_temas_y_no_
 Cohesion: 0.12
 Nodes (19): LoginMsg, CodeChanged, CodeSent, PasswordChanged, PasswordChecked, PhoneChanged, QrReady, Resend (+11 more)
 
-### Community 183 - "tc-telegram/src/auth.rs"
-Cohesion: 0.12
-Nodes (11): AuthInner, code_kind(), code_types_map(), migrate_dc(), next_kind(), phone_validation(), qr_url(), qr_url_is_unpadded_base64url() (+3 more)
-
 ### Community 184 - "tests/search.rs"
 Cohesion: 0.17
-Nodes (22): channel(), busca_en_el_chat_con_texto_offset_y_limite_e_ingiere_usuarios(), cada_filtro_usa_su_input_messages_filter(), CH, chat_secreto_no_soportado_y_error_de_red_se_propaga(), en_un_tema_va_top_msg_id_y_el_scope_lo_aplica(), filter_id(), global_cursor_roundtrip() (+14 more)
+Nodes (23): channel(), Reply, busca_en_el_chat_con_texto_offset_y_limite_e_ingiere_usuarios(), cada_filtro_usa_su_input_messages_filter(), CH, chat_secreto_no_soportado_y_error_de_red_se_propaga(), en_un_tema_va_top_msg_id_y_el_scope_lo_aplica(), filter_id() (+15 more)
 
 ### Community 185 - "Item"
 Cohesion: 0.29
@@ -949,47 +930,51 @@ Nodes (5): Item, Date, Edge, Msg, UnreadMark
 
 ### Community 186 - "tests_downloads.rs"
 Cohesion: 0.16
-Nodes (29): default_dir_in(), boot(), cancelar_a_mitad_deja_la_tarjeta_como_antes_y_sin_parcial(), cancelar_antes_de_conocer_el_id_se_cancela_al_llegar(), carpeta_elegida_borrada_avisa_y_vuelve_a_la_predeterminada(), carpeta_elegida_se_usa_se_persiste_y_se_restablece(), clic_descarga_con_progreso_y_termina_en_abrir(), el_fallo_inmediato_de_la_llamada_tambien_es_reintentable() (+21 more)
+Nodes (30): Message, default_dir_in(), boot(), cancelar_a_mitad_deja_la_tarjeta_como_antes_y_sin_parcial(), cancelar_antes_de_conocer_el_id_se_cancela_al_llegar(), carpeta_elegida_borrada_avisa_y_vuelve_a_la_predeterminada(), carpeta_elegida_se_usa_se_persiste_y_se_restablece(), clic_descarga_con_progreso_y_termina_en_abrir() (+22 more)
 
-### Community 187 - "tests/mod.rs"
-Cohesion: 0.08
-Nodes (33): affected_history(), affected_messages(), block_pin_message_and_info_errors(), clear_and_delete_private_chat_repeat_until_done(), is_user(), leave_and_delete_groups_and_channels(), pin_limit_and_mute_until(), setup() (+25 more)
+### Community 187 - ".start"
+Cohesion: 0.40
+Nodes (5): Animator<K>, Curve, interrumpible_hereda_posicion(), movimiento_reducido_salta_posicion_y_limita_opacidad(), muelle_converge_y_termina()
 
 ### Community 188 - "tests_forum.rs"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (15): LoadState, Failed, Loading, Ready, abrir_un_foro_muestra_la_lista_de_temas(), abrir_un_tema_en_su_primer_no_leido_y_volver(), boot(), busy() (+7 more)
 
 ### Community 189 - "layout_message"
 Cohesion: 0.19
 Nodes (9): emoji_only(), input(), layout_message(), LayoutCache, LayoutInput, maquetacion_meta_en_linea_o_debajo(), meta_width(), runs() (+1 more)
 
-### Community 191 - "tests_chat_actions.rs"
+### Community 190 - "Field"
 Cohesion: 0.25
-Nodes (16): action_error_text(), message_link(), a_chat_never_appears_twice_after_reloading_the_lists(), a_user(), archive_is_optimistic_reverts_on_error_and_can_be_undone(), boot(), chat_menu_items_depend_on_the_kind_of_chat(), chat_msg() (+8 more)
+Nodes (7): countdown(), cuentas_atras(), errores_con_texto_propio(), Field, Password, Phone, login_error()
+
+### Community 191 - "tests_chat_actions.rs"
+Cohesion: 0.35
+Nodes (13): a_chat_never_appears_twice_after_reloading_the_lists(), a_user(), archive_is_optimistic_reverts_on_error_and_can_be_undone(), boot(), chat_menu_items_depend_on_the_kind_of_chat(), chat_msg(), delete_key_asks_then_removes_and_restores_on_error(), key() (+5 more)
 
 ### Community 192 - "Frame"
-Cohesion: 0.08
-Nodes (20): CacheKey, DEFAULT_CACHE_BYTES, FrameCache, Frame, ByteLru, cache_evicts_least_recently_used_by_bytes(), cache_get_or_insert_computes_once(), gradient() (+12 more)
+Cohesion: 0.15
+Nodes (5): CacheKey, DEFAULT_CACHE_BYTES, FrameCache, Frame, ByteLru
 
 ### Community 194 - "Informe de emprendedor: qué molesta, qué falta y qué plan de mejoras para Parlo"
 Cohesion: 0.20
 Nodes (9): 0. Muestra y límites (leer primero), 1. Lo que MÁS molesta (quejas sobre lo que el original hace), 2. Lo que FALTA (peticiones por nombre), 3. Lo NO resuelto (trabajos o grupos que el original ignora), 4. Cruce con replica/diff-report.md y replica/features.csv, 5. Plan de mejoras priorizado, 6. Ángulo de venta (documentado, NO perseguido: uso personal), 7. Siguientes pasos (+1 more)
 
 ### Community 199 - "tc-telegram/src/media.rs"
-Cohesion: 0.10
-Nodes (15): BIG_FILE, input_media(), is_file_reference_error(), MAX_DOWNLOADS, MAX_FILE, MAX_IN_MEMORY, MAX_PARTS, MAX_RESUMES (+7 more)
+Cohesion: 0.06
+Nodes (27): BIG_FILE, Cancel, check_dest(), crate::Inner, DownloadError, Backend, FileReference, GrammersBackend (+19 more)
 
 ### Community 201 - "tests_find.rs"
-Cohesion: 0.31
-Nodes (17): boot(), counter(), deliver(), deliver_window(), en_un_chat_secreto_no_se_busca(), en_un_tema_de_foro_busca_solo_en_el_tema(), esc_cierra_y_restaura_la_ventana_y_la_posicion(), espera_al_teclear_acentos_y_salto_al_mas_reciente() (+9 more)
+Cohesion: 0.24
+Nodes (20): highlight_ranges(), boot(), con_varias_palabras_resalta_la_frase_y_no_cada_palabra_suelta(), counter(), deliver(), deliver_window(), en_un_chat_secreto_no_se_busca(), en_un_tema_de_foro_busca_solo_en_el_tema() (+12 more)
 
 ### Community 202 - "tc-mock/src/gifs.rs"
 Cohesion: 0.12
 Nodes (17): by_id(), download(), encode_gif(), encode_png(), frame(), FRAMES, GIF_BASE, guardados_busqueda_y_bytes() (+9 more)
 
 ### Community 203 - "tc-core/src/lib.rs"
-Cohesion: 0.05
-Nodes (41): BackendError, Cancelled, Crypto, FloodWait, Forbidden, Internal, InvalidInput, Network (+33 more)
+Cohesion: 0.08
+Nodes (29): GENERAL_TOPIC, TOPIC_COLORS, empty_global_query_rules(), GlobalCursor, GlobalHit, GlobalSearchPage, GlobalSearchQuery, BASIC_GROUP_MAX_MEMBERS (+21 more)
 
 ### Community 204 - "file_name.rs"
 Cohesion: 0.15
@@ -1007,77 +992,77 @@ Nodes (3): ADR-0007: Audio (notas de voz y música), Consecuencias, Decisiones
 Cohesion: 0.50
 Nodes (4): on, push, workflow_dispatch, tags
 
-### Community 214 - "arc"
-Cohesion: 0.21
-Nodes (10): sender_of(), MAX_DELETE_ROUNDS, channel_of(), CHANNEL_OFFSET, decode_group(), GroupTarget, Channel, Chat (+2 more)
+### Community 214 - "PlaybackState"
+Cohesion: 0.33
+Nodes (6): PlaybackState, Ended, Failed, Paused, Playing, Starting
 
 ### Community 215 - "env"
 Cohesion: 0.67
 Nodes (3): GH_TOKEN, VERSION, env
 
-### Community 220 - "tc-ui/src/anim.rs"
-Cohesion: 0.07
-Nodes (28): ByteLru<K, V>, HIGHLIGHT_FADE_MS, MotionPreference, Full, Reduced, Property, Opacity, Position (+20 more)
+### Community 220 - "MotionPreference"
+Cohesion: 0.15
+Nodes (11): HIGHLIGHT_FADE_MS, MotionPreference, Full, Reduced, Property, Opacity, Position, Scale (+3 more)
 
 ### Community 221 - "Category"
-Cohesion: 0.14
-Nodes (12): Category, Activities, .ALL, Animals, Flags, Food, Objects, People (+4 more)
+Cohesion: 0.09
+Nodes (20): Category, Activities, .ALL, Animals, Flags, Food, Objects, People (+12 more)
 
 ### Community 222 - "windows.rs"
 Cohesion: 0.07
 Nodes (23): bytes_a_cache_estable(), escapa_marcado(), escape_xml(), extension(), icon_path(), ruta_tal_cual(), Icon, Bytes (+15 more)
 
 ### Community 223 - "src/login.rs"
-Cohesion: 0.17
-Nodes (12): clean_code(), CODE_ID, code_where(), codigo_solo_cifras_y_recortado(), countdown(), cuentas_atras(), errores_con_texto_propio(), login_error() (+4 more)
+Cohesion: 0.22
+Nodes (8): clean_code(), CODE_ID, code_where(), codigo_solo_cifras_y_recortado(), normalize_phone(), PASSWORD_ID, PHONE_ID, telefono_en_formato_internacional()
 
 ### Community 224 - "TextStyle"
 Cohesion: 0.16
 Nodes (13): BODY, CAPTION, CODE, DISPLAY, EMOJI_ONLY, HEADING, META, TextStyle (+5 more)
 
 ### Community 225 - "tests_newchat.rs"
-Cohesion: 0.08
-Nodes (13): ANIMATED_SET_ID, FORUM_BUSY_TOPIC, MOCK_2FA_PASSWORD, MOCK_FLOOD_SECS, MOCK_LOGIN_CODE, blank_dialog(), Directory, FIRST_NEW_GROUP (+5 more)
+Cohesion: 0.09
+Nodes (9): State, blank_dialog(), Directory, FIRST_NEW_GROUP, MockBackend, PRIVATE_STRANGER, seed(), State (+1 more)
 
 ### Community 226 - "Cache"
-Cohesion: 0.06
-Nodes (32): MAX_TEXT, dialog_from_tl(), dialog_stub(), DialogCtx, draft_date(), draft_from_tl(), entities_from_tl(), entities_to_tl() (+24 more)
+Cohesion: 0.05
+Nodes (39): dialog_from_tl(), dialog_stub(), DialogCtx, draft_date(), draft_from_tl(), entities_from_tl(), entities_to_tl(), entity_parts() (+31 more)
 
-### Community 227 - "SecretError"
-Cohesion: 0.14
-Nodes (12): Result, SecretError, Entropy, FingerprintMismatch, InvalidDhConfig, InvalidPublicValue, InvalidState, Malformed (+4 more)
+### Community 227 - "tc-secret/src/session.rs"
+Cohesion: 0.05
+Nodes (36): &mut E, random_i64(), random_up_to(), Result, SecretError, Entropy, FingerprintMismatch, InvalidDhConfig (+28 more)
 
 ### Community 232 - "tests_media.rs"
-Cohesion: 0.32
-Nodes (11): Event, arrow_event(), boot(), deliver(), el_progreso_de_descarga_se_registra_y_se_limpia(), esc_event(), fotos_de_la_conversacion_y_visor(), key_event() (+3 more)
+Cohesion: 0.14
+Nodes (20): Overlay, Delete, DownloadDir, Key, NewChat, NewSecret, Notifications, Photo (+12 more)
 
 ### Community 233 - "anim_tests.rs"
 Cohesion: 0.26
 Nodes (10): fotograma_por_tiempo_a_30_fps_como_mucho(), gzip(), info(), movimiento_reducido_foco_y_visibilidad(), MOVING, ms(), siguientes_fotogramas_en_bucle(), sin_lottie_no_hay_animacion() (+2 more)
 
 ### Community 234 - "Login"
-Cohesion: 0.18
-Nodes (8): Field, Code, Password, Phone, left(), Login, Qr, un_logged_out_repetido_no_borra_lo_escrito()
+Cohesion: 0.31
+Nodes (3): left(), Login, un_logged_out_repetido_no_borra_lo_escrito()
 
 ### Community 235 - "app/downloads.rs"
-Cohesion: 0.14
-Nodes (16): default_dir(), dest_in(), DIR_KEY, download_error_text(), download_name(), is_writable_dir(), launch(), open_command() (+8 more)
+Cohesion: 0.17
+Nodes (13): default_dir(), dest_in(), DIR_KEY, download_name(), is_writable_dir(), launch(), open_command(), pick_destination() (+5 more)
 
 ### Community 236 - "Step"
-Cohesion: 0.33
-Nodes (6): Step, Checking, Code, Password, Phone, SignUp
+Cohesion: 0.22
+Nodes (8): Code, Step, Checking, Code, Password, Phone, Qr, SignUp
 
 ### Community 237 - "context_menu.rs"
 Cohesion: 0.08
 Nodes (31): act(), archive_row(), buttons(), chat(), chat_items(), confirm_panel(), CursorProbe, danger() (+23 more)
 
 ### Community 238 - "DlMsg"
-Cohesion: 0.14
-Nodes (13): DlMsg, Cancel, ChooseDir, DirPicked, Open, ResetDir, Reveal, SaveAs (+5 more)
+Cohesion: 0.15
+Nodes (12): DlMsg, Cancel, ChooseDir, Open, ResetDir, Reveal, SaveAs, SavePicked (+4 more)
 
 ### Community 239 - "arc"
-Cohesion: 0.13
-Nodes (17): capturas_de_la_descarga(), settings(), shot(), capturas_de_la_busqueda(), deliver(), frames(), settings(), shot() (+9 more)
+Cohesion: 0.09
+Nodes (23): ui_font(), capturas_de_la_descarga(), settings(), shot(), capturas_de_la_busqueda(), deliver(), frames(), settings() (+15 more)
 
 ### Community 240 - "ADR-0012: Búsqueda dentro de un chat"
 Cohesion: 0.50
@@ -1095,13 +1080,13 @@ Nodes (3): ChunkedVault<V>, KeyringVault, without_dbus_degrades_to_unavailable_i
 Cohesion: 0.33
 Nodes (5): ADR-0008: Stickers animados (TGS con rlottie; WebM estático), Consecuencias, Decisión, TGS (Lottie con gzip): animado con rlottie, por defecto solo en Linux, WebM (vídeo VP9 con alfa): queda estático (miniatura)
 
-### Community 244 - "tc-telegram/src/lib.rs"
-Cohesion: 0.09
-Nodes (15): TelegramConfig, Feed, None, Pool, Source, GrammersBackend, has_login_token(), Inner (+7 more)
+### Community 244 - "arc"
+Cohesion: 0.04
+Nodes (36): ConnectionState, Connecting, Offline, Online, Updating, Feed, None, Pool (+28 more)
 
 ### Community 246 - "PanelMsg"
 Cohesion: 0.09
-Nodes (20): EMOJI_SEARCH_ID, EmojiPanel, GIF_SEARCH_ID, Panel, PanelMsg, Category, Close, EmojiQuery (+12 more)
+Nodes (22): GifMsg, AnimLoaded, More, Query, Results, Retry, Saved, Scrolled (+14 more)
 
 ### Community 247 - "ADR-0009: Teclado de emojis"
 Cohesion: 0.50
@@ -1116,36 +1101,24 @@ Cohesion: 0.22
 Nodes (9): CodeKind, App, Call, Email, FlashCall, MissedCall, Other, Sms (+1 more)
 
 ### Community 257 - "decode_mp4"
-Cohesion: 0.14
-Nodes (21): Clip, Collector, decode_mp4(), decode_track(), Frame, looks_like_mp4(), encoge_y_despues_quita_fotogramas_para_caber(), fit() (+13 more)
+Cohesion: 0.13
+Nodes (22): Clip, Collector, decode_mp4(), decode_track(), Frame, L, looks_like_mp4(), encoge_y_despues_quita_fotogramas_para_caber() (+14 more)
 
-### Community 263 - "palette.py"
-Cohesion: 0.24
-Nodes (7): build(), enc(), in_gamut(), lum(), pairs_for(), ratio(), to_hex()
-
-### Community 264 - "sweep.py"
-Cohesion: 0.27
-Nodes (4): classify(), main(), report(), scan()
-
-### Community 270 - "FindMsg"
-Cohesion: 0.12
-Nodes (12): FindMsg, Close, EscCaptured, Filter, Input, Newer, Older, Open (+4 more)
-
-### Community 274 - "ConnTracker"
-Cohesion: 0.18
-Nodes (6): ConnectionState, Connecting, Offline, Online, Updating, ConnTracker
+### Community 269 - ".on_key"
+Cohesion: 0.13
+Nodes (7): Files, Find, NewChat, PhotoStep, PickerNav, SetFolder, sort_dialogs()
 
 ### Community 278 - "DlState"
-Cohesion: 0.40
-Nodes (5): DlState, Cancelling, Done, Running, Starting
+Cohesion: 0.20
+Nodes (7): DlState, Cancelling, Done, Failed, Running, Starting, download_error_text()
 
 ### Community 279 - "Review Focus"
 Cohesion: 0.20
 Nodes (9): Búsqueda global de mensajes — Plan de implementación, Global Constraints, Review Focus, Task 1: Tipos de tc-core, método del trait y reenvío en las capas, Task 2: Implementación en tc-mock, Task 3: Implementación en tc-telegram (`messages.searchGlobal`), Task 4: Estado y lógica en tc-ui, Task 5: Vista de resultados y abrir un resultado (+1 more)
 
 ### Community 281 - "Event"
-Cohesion: 0.10
-Nodes (24): DiscardReason, FingerprintMismatch, InvalidPublicValue, Local, RekeyFailure, Remote, ResendUnavailable, SeqViolation (+16 more)
+Cohesion: 0.06
+Nodes (39): OsEntropy, DiscardReason, FingerprintMismatch, InvalidPublicValue, Local, RekeyFailure, Remote, ResendUnavailable (+31 more)
 
 ### Community 287 - "Body"
 Cohesion: 0.50
@@ -1155,10 +1128,6 @@ Nodes (4): Body, Bubble, Emoji, Sticker
 Cohesion: 0.22
 Nodes (8): A. Envío, descarga y guardado de archivos, B. Búsqueda dentro de un chat, C. Notificaciones de escritorio, Fuera de alcance por ahora, Los 5 puntos y dónde se resuelven, Orden y dependencias, Plan de acción: los 5 primeros faltantes del informe de paridad, Reparto sugerido
 
-### Community 290 - "DownloadError"
-Cohesion: 0.44
-Nodes (4): DownloadError, Backend, FileReference, PartReader
-
 ### Community 296 - "mux"
 Cohesion: 0.44
 Nodes (8): archivos_rotos_dan_error_sin_panico(), lee_la_tabla_de_muestras_y_los_parametros(), sample(), fbox(), full(), mux(), MuxSample, u32s()
@@ -1166,10 +1135,6 @@ Nodes (8): archivos_rotos_dan_error_sin_panico(), lee_la_tabla_de_muestras_y_los
 ### Community 298 - "Búsqueda global de mensajes — diseño"
 Cohesion: 0.22
 Nodes (8): Búsqueda global de mensajes — diseño, Deja al constructor, Diseño, Enfoques considerados, Intención y porqué, No objetivos, Objetivos, Pruebas
-
-### Community 302 - "math"
-Cohesion: 0.32
-Nodes (4): oklch_to_linear(), blob(), open_blob(), wobble()
 
 ### Community 304 - "Informe de paridad: Parlo frente al cliente original"
 Cohesion: 0.25
@@ -1187,65 +1152,41 @@ Nodes (10): la_rejilla_se_recorre_con_flechas_sin_salirse(), Nav, Activate, Down
 Cohesion: 0.29
 Nodes (6): B-01 (S3) Texto de más de 4096 caracteres: burbuja condenada y aviso equivocado, B-02 (S2) Los no leídos no se sincronizan con lo leído en otros dispositivos (2026-11-15), B-03 (S3) Grupo foro silenciado con «99+» en la lista y ningún tema sin leer (2026-11-15), Bugs (replica-test, 2026-11-14), Por comprobar (no reproducido), Por severidad
 
-### Community 324 - "select.rs"
-Cohesion: 0.31
-Nodes (10): Choice, Mock, Telegram, choose(), FAKE_HASH, missing_credentials(), por_defecto_el_mock_sin_mirar_credenciales(), sin_credenciales_vuelve_al_mock_con_aviso_que_no_ensena_valores() (+2 more)
-
 ### Community 326 - "error_text"
-Cohesion: 0.08
-Nodes (35): App, group_error_text(), lookup_error_text(), NewChatMsg, Create, Created, Lookup, Open (+27 more)
+Cohesion: 0.10
+Nodes (22): error_text(), App, FILTER_ID, group_error_text(), lookup_error_text(), NewChatMsg, Create, Created (+14 more)
 
 ### Community 335 - "ADR-0014: Búsqueda global de mensajes"
 Cohesion: 0.50
 Nodes (3): ADR-0014: Búsqueda global de mensajes, Consecuencias, Decisiones
 
-### Community 351 - "GifMsg"
-Cohesion: 0.20
-Nodes (10): GifMsg, AnimLoaded, More, Query, Results, Retry, Saved, Scrolled (+2 more)
-
 ### Community 359 - "VaultError"
 Cohesion: 0.31
 Nodes (7): construction_and_validation_do_not_touch_the_system(), live_roundtrip(), map_err(), VaultError, Backend, InvalidKey, Unavailable
-
-### Community 363 - "tests_panel_shots.rs"
-Cohesion: 0.33
-Nodes (5): App, capturas_del_panel(), colorful(), settings(), shot()
-
-### Community 367 - "Easing"
-Cohesion: 0.33
-Nodes (5): Easing, .ESTANDAR, .RAPIDO, .SALIDA, .SUAVE
 
 ### Community 368 - "ADR-0013: Notificaciones de escritorio (crate `tc-notify`)"
 Cohesion: 0.40
 Nodes (4): ADR-0013: Notificaciones de escritorio (crate `tc-notify`), Consecuencias, Decisiones, Verificación (2026-11-14)
 
-### Community 370 - "Rekey"
-Cohesion: 0.40
-Nodes (5): Rekey, Accepted, Committed, Idle, Requested
-
-### Community 372 - "highlight_ranges"
-Cohesion: 0.67
-Nodes (3): highlight_ranges(), con_varias_palabras_resalta_la_frase_y_no_cada_palabra_suelta(), resaltado_sin_acentos_y_con_prefijo()
-
 ## Knowledge Gaps
-- **655 isolated node(s):** `Connecting`, `Auth`, `Main`, `Do`, `Shot` (+650 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2209 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **200 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **655 isolated node(s):** `Idle`, `Loading`, `Ready`, `Tick`, `Results` (+650 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2210 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **198 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Msg` connect `Msg` to `style.rs`, `App`, `tests_reactions.rs`, `tests_sticker_anim.rs`, `tc-ui/src/media.rs`, `.apply_auth`, `tc-ui/src/files.rs`, `PeerRef`, `ChatMsg`, `.toast`, `FindMsg`, `tests_m2.rs`, `topics.rs`, `find.rs`, `App`, `view/audio.rs`, `ForumMsg`, `tests_notify.rs`, `tests_panel.rs`, `ThemeKind`, `view/new_chat.rs`, `.sticker_send_task`, `tc-ui/src/tests.rs`, `.update_inner`, `app/notify.rs`, `App`, `tc-telegram/src/secret.rs`, `error_text`, `tests_forum_badge.rs`, `LoginMsg`, `Nav`, `tests_downloads.rs`, `tests_forum.rs`, `Backend`, `tests_chat_actions.rs`, `Frame`, `pack.rs`, `conversation.rs`, `view/mod.rs`, `error_text`, `t1`, `tests_find.rs`, `FilesMsg`, `tests_global_search.rs`, `tests_audio.rs`, `tc-ui/src/audio.rs`, `reading.rs`, `view/login.rs`, `app.rs`, `main.rs`, `src/login.rs`, `tests_media.rs`, `sidebar.rs`, `duration`, `app/downloads.rs`, `tests_panel_shots.rs`, `context_menu.rs`, `DlMsg`, `.active_tgs`, `arc`, `send_dialog.rs`, `sticker_anim.rs`, `PanelMsg`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **Why does `Msg` connect `Msg` to `style.rs`, `find.rs`, `tests_reactions.rs`, `tests_newchat.rs`, `tc-ui/src/media.rs`, `.apply_auth`, `tests_m2.rs`, `.on_key`, `ChatMsg`, `.toast`, `widgets.rs`, `DlState`, `App`, `view/audio.rs`, `ForumMsg`, `tests_notify.rs`, `tests_panel.rs`, `ThemeKind`, `view/new_chat.rs`, `.sticker_send_task`, `app/uploads.rs`, `.update_inner`, `app/notify.rs`, `App`, `tc-ui/src/tests.rs`, `tc-telegram/src/secret.rs`, `error_text`, `tests_forum_badge.rs`, `LoginMsg`, `Nav`, `tests_downloads.rs`, `tests_forum.rs`, `Backend`, `tests_chat_actions.rs`, `pack.rs`, `conversation.rs`, `tests_files.rs`, `error_text`, `t1`, `tests_find.rs`, `.on_files`, `tests_global_search.rs`, `tests_audio.rs`, `tc-ui/src/audio.rs`, `topics.rs`, `reading.rs`, `view/login.rs`, `app.rs`, `tc-stickers/src/tests.rs`, `main.rs`, `src/login.rs`, `tests_media.rs`, `sidebar.rs`, `duration`, `app/downloads.rs`, `context_menu.rs`, `DlMsg`, `.active_tgs`, `arc`, `send_dialog.rs`, `sticker_anim.rs`, `FilesMsg`, `PanelMsg`?**
+  _High betweenness centrality (0.163) - this node is a cross-community bridge._
 - **Are the 35 inferred relationships involving `Msg` (e.g. with `ChatMsg` and `DlMsg`) actually correct?**
   _`Msg` has 35 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Connecting`, `Auth`, `Main` to the rest of the system?**
+- **What connects `Idle`, `Loading`, `Ready` to the rest of the system?**
   _655 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `style.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
-- **Why does `App` connect `conversation.rs` to `style.rs`, `tests_reactions.rs`, `Msg`, `tests_sticker_anim.rs`, `tc-ui/src/media.rs`, `tc-ui/src/files.rs`, `PeerRef`, `ChatMsg`, `.toast`, `tests_m2.rs`, `topics.rs`, `find.rs`, `tc-store/src/convert.rs`, `view/audio.rs`, `ForumMsg`, `tests_notify.rs`, `ChatSearch`, `tests_panel.rs`, `tc-mock/src/forum.rs`, `ThemeKind`, `view/new_chat.rs`, `tc-ui/src/tests.rs`, `.update_inner`, `App`, `tc-ui/src/stickers.rs`, `app/notify.rs`, `error_text`, `tests_forum_badge.rs`, `Nav`, `Message`, `tests_downloads.rs`, `tests_forum.rs`, `Backend`, `tests_chat_actions.rs`, `view/mod.rs`, `error_text`, `t1`, `tests_find.rs`, `tc-core/src/lib.rs`, `tests_global_search.rs`, `tests_audio.rs`, `tc-ui/src/audio.rs`, `reading.rs`, `view/login.rs`, `app.rs`, `main.rs`, `tc-ui/src/anim.rs`, `src/login.rs`, `tests_media.rs`, `sidebar.rs`, `Login`, `app/downloads.rs`, `tests_panel_shots.rs`, `context_menu.rs`, `Easing`, `.active_tgs`, `arc`, `send_dialog.rs`, `sticker_anim.rs`, `Conversation`, `PanelMsg`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Why does `App` connect `conversation.rs` to `style.rs`, `find.rs`, `tests_reactions.rs`, `Msg`, `tests_newchat.rs`, `tc-ui/src/media.rs`, `.apply_auth`, `tests_m2.rs`, `.on_key`, `ChatMsg`, `.toast`, `widgets.rs`, `tc-store/src/convert.rs`, `view/audio.rs`, `ForumMsg`, `tests_notify.rs`, `tc-ui/src/anim.rs`, `tests_panel.rs`, `tc-mock/src/forum.rs`, `ThemeKind`, `view/new_chat.rs`, `.sticker_send_task`, `tc-ui/src/tests.rs`, `.update_inner`, `App`, `app/uploads.rs`, `tc-ui/src/stickers.rs`, `app/notify.rs`, `error_text`, `tests_forum_badge.rs`, `Nav`, `Message`, `tests_downloads.rs`, `tests_forum.rs`, `Backend`, `tests_chat_actions.rs`, `tests_files.rs`, `error_text`, `t1`, `tests_find.rs`, `tc-core/src/lib.rs`, `tests_global_search.rs`, `tests_audio.rs`, `tc-ui/src/audio.rs`, `topics.rs`, `reading.rs`, `view/login.rs`, `app.rs`, `main.rs`, `Category`, `src/login.rs`, `tests_media.rs`, `sidebar.rs`, `Login`, `app/downloads.rs`, `context_menu.rs`, `.active_tgs`, `arc`, `send_dialog.rs`, `sticker_anim.rs`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
 - **Are the 12 inferred relationships involving `App` (e.g. with `ChatActions` and `Downloads`) actually correct?**
   _`App` has 12 INFERRED edges - model-reasoned connections that need verification._
-- **Should `tokens.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.03446327683615819 - nodes in this community are weakly interconnected._
+- **Should `find.rs` be split into smaller, more focused modules?**
+  _Cohesion score 0.05962732919254658 - nodes in this community are weakly interconnected._

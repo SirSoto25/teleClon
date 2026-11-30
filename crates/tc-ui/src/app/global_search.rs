@@ -291,6 +291,49 @@ pub fn snippet(text: &str, ranges: &[Range<usize>], max_chars: usize) -> (String
     (format!("{prefix}{body}"), marks)
 }
 
+/// Ajusta el fragmento a `avail` px (una línea, con `style`): si no cabe, empieza algo antes de la
+/// primera coincidencia —para que se vea entera— y termina en «…». Los tramos van en bytes del
+/// resultado y solo incluyen lo que queda a la vista.
+pub fn fit_snippet(body: &str, marks: &[Range<usize>], avail: f32, style: tc_theme::TextStyle) -> (String, Vec<Range<usize>>) {
+    use crate::measure::{ellipsize_to, text_width};
+    if text_width(body, style) <= avail {
+        return (body.to_string(), marks.to_vec());
+    }
+    let first_end = marks.first().map_or(0, |r| r.end.min(body.len()));
+    // Más pronto posible sin perder la coincidencia: solo se quita por delante lo que hace falta
+    // para que la primera coincidencia quepa con algo de margen por detrás.
+    let starts: Vec<usize> = body.char_indices().map(|(i, _)| i).filter(|i| *i <= first_end).collect();
+    let fits = |at: usize| {
+        let lead = if at == 0 { "" } else { "…" };
+        text_width(&format!("{lead}{}", &body[at..first_end]), style) <= avail * 0.85
+    };
+    // 1.º quitar por delante lo mínimo para que quepa todo el resto (sin elipsis final): el ancho
+    // baja al aumentar el inicio, así que sirve la búsqueda binaria.
+    let whole = |at: usize| text_width(&format!("{}{}", if at == 0 { "" } else { "…" }, &body[at..]), style) <= avail;
+    let start = if starts.last().is_some_and(|i| whole(*i)) {
+        let (mut lo, mut hi) = (0, starts.len() - 1);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if whole(starts[mid]) { hi = mid } else { lo = mid + 1 }
+        }
+        starts[lo]
+    } else {
+        // 2.º no cabe aunque se quite hasta la coincidencia: coincidencia a la vista y elipsis final.
+        starts.iter().copied().find(|i| fits(*i)).unwrap_or(first_end)
+    };
+    let lead = if start == 0 { "" } else { "…" };
+    let out = ellipsize_to(&format!("{lead}{}", &body[start..]), style, avail);
+    let kept = if out.ends_with('…') { out.len() - '…'.len_utf8() } else { out.len() };
+    let shift = lead.len();
+    let marks = marks
+        .iter()
+        .filter(|r| r.end > start)
+        .map(|r| (r.start.max(start) - start + shift)..(r.end - start + shift).min(kept))
+        .filter(|r| r.start < r.end)
+        .collect();
+    (out, marks)
+}
+
 #[cfg(test)]
 #[allow(clippy::single_range_in_vec_init)]
 mod tests {
@@ -326,5 +369,31 @@ mod tests {
         let (s, r) = snippet("línea uno\nniño mañana ñandú", &[11..16], 80);
         assert!(!s.contains('\n'));
         assert_eq!(&s[r[0].clone()], "niño");
+    }
+
+    #[test]
+    fn fit_snippet_keeps_the_match_visible_and_adds_ellipsis() {
+        use crate::measure::text_width;
+        let style = tc_theme::tokens::text::META;
+        let text = "Porque si es así los morados o azules de todo el mundo son siempre mucho más bonitos que los de verdad";
+        let at = text.find("azules").unwrap();
+        let avail = 230.0;
+        let (s, r) = fit_snippet(text, &[at..at + 6], avail, style);
+        assert!(text_width(&s, style) <= avail + 0.5, "cabe en el ancho: {s}");
+        assert!(s.ends_with('…'), "se corta con elipsis: {s}");
+        assert_eq!(&s[r[0].clone()], "azules", "la coincidencia se ve entera");
+        // Una coincidencia lejos del principio hace empezar con «…».
+        let late = text.find("verdad").unwrap();
+        let (s2, r2) = fit_snippet(text, &[late..late + 6], avail, style);
+        assert!(s2.starts_with('…'), "{s2}");
+        assert_eq!(&s2[r2[0].clone()], "verdad");
+        // Un texto que casi cabe pierde lo mínimo por delante y no lleva elipsis final.
+        let near = "¿Quedamos el sábado para ir al mercadillo del barrio?";
+        let m = near.find("mercadillo").unwrap();
+        let (s3, r3) = fit_snippet(near, &[m..m + 10], text_width(near, style) - 20.0, style);
+        assert!(s3.starts_with('…') && !s3.ends_with('…'), "{s3}");
+        assert_eq!(&s3[r3[0].clone()], "mercadillo");
+        // Lo que cabe no se toca.
+        assert_eq!(fit_snippet("corto", &[0..2], avail, style), ("corto".to_string(), vec![0..2]));
     }
 }
