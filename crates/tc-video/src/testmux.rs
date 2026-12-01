@@ -28,6 +28,12 @@ pub struct MuxSample {
 
 /// MP4 con una pista `avc1`: `ftyp`, `mdat` y `moov` (en ese orden). `per_chunk` muestras por trozo.
 pub fn mux(width: u16, height: u16, timescale: u32, sps: &[Vec<u8>], pps: &[Vec<u8>], samples: &[MuxSample], per_chunk: usize) -> Vec<u8> {
+    mux_keys(width, height, timescale, sps, pps, samples, per_chunk, None)
+}
+
+/// Como [`mux`], con tabla `stss` si se dan los índices (desde 0) de los fotogramas clave.
+#[allow(clippy::too_many_arguments)]
+pub fn mux_keys(width: u16, height: u16, timescale: u32, sps: &[Vec<u8>], pps: &[Vec<u8>], samples: &[MuxSample], per_chunk: usize, keys: Option<&[usize]>) -> Vec<u8> {
     let ftyp = fbox(b"ftyp", b"isom\0\0\x02\0isomavc1");
     let data: Vec<u8> = samples.iter().flat_map(|s| s.avcc.clone()).collect();
     let mdat = fbox(b"mdat", &data);
@@ -78,7 +84,12 @@ pub fn mux(width: u16, height: u16, timescale: u32, sps: &[Vec<u8>], pps: &[Vec<
     let mut stco = u32s(&[chunks.len() as u32]);
     stco.extend(u32s(&chunks));
 
-    let stbl = [full(b"stsd", &stsd), full(b"stts", &stts), full(b"ctts", &ctts), full(b"stsz", &stsz), full(b"stsc", &stsc), full(b"stco", &stco)].concat();
+    let mut stbl = [full(b"stsd", &stsd), full(b"stts", &stts), full(b"ctts", &ctts), full(b"stsz", &stsz), full(b"stsc", &stsc), full(b"stco", &stco)].concat();
+    if let Some(keys) = keys {
+        let mut stss = u32s(&[keys.len() as u32]);
+        stss.extend(u32s(&keys.iter().map(|k| *k as u32 + 1).collect::<Vec<_>>()));
+        stbl.extend(full(b"stss", &stss));
+    }
     let minf = fbox(b"minf", &fbox(b"stbl", &stbl));
     let duration: u32 = samples.iter().map(|s| s.duration).sum();
     let mdhd = full(b"mdhd", &u32s(&[0, 0, timescale, duration, 0x55c4_0000]));
@@ -113,11 +124,21 @@ pub fn split_annex_b(stream: &[u8]) -> Vec<&[u8]> {
 
 /// Codifica `frames` (RGB) con OpenH264 y los mete en un MP4 (`ms` por fotograma, timescale 1000).
 pub fn encode_mp4(w: u16, h: u16, frames: &[Vec<u8>], ms: u32) -> Vec<u8> {
+    encode_mp4_gop(w, h, frames, ms, 0)
+}
+
+/// Como [`encode_mp4`], con un fotograma clave cada `gop` fotogramas (0: solo el primero) y tabla `stss`.
+pub fn encode_mp4_gop(w: u16, h: u16, frames: &[Vec<u8>], ms: u32, gop: usize) -> Vec<u8> {
     use openh264::encoder::Encoder;
     use openh264::formats::{RgbSliceU8, YUVBuffer};
     let mut enc = Encoder::new().expect("codificador");
     let (mut sps, mut pps, mut samples) = (Vec::new(), Vec::new(), Vec::new());
-    for rgb in frames {
+    let mut keys = Vec::new();
+    for (i, rgb) in frames.iter().enumerate() {
+        if i == 0 || (gop > 0 && i % gop == 0) {
+            enc.force_intra_frame();
+            keys.push(i);
+        }
         let yuv = YUVBuffer::from_rgb_source(RgbSliceU8::new(rgb, (usize::from(w), usize::from(h))));
         let stream = enc.encode(&yuv).expect("codificar").to_vec();
         let mut avcc = Vec::new();
@@ -134,7 +155,16 @@ pub fn encode_mp4(w: u16, h: u16, frames: &[Vec<u8>], ms: u32) -> Vec<u8> {
         }
         samples.push(MuxSample { avcc, duration: ms, cts: 0 });
     }
-    mux(w, h, 1000, &sps, &pps, &samples, 3)
+    mux_keys(w, h, 1000, &sps, &pps, &samples, 3, Some(&keys))
+}
+
+/// El mismo MP4 con una segunda pista de audio vacía (solo su `hdlr` = `soun`).
+pub fn with_audio_track(mp4: &[u8]) -> Vec<u8> {
+    let at = mp4.windows(4).rposition(|w| w == b"moov").expect("moov") - 4;
+    let hdlr = full(b"hdlr", &[&u32s(&[0])[..], b"soun", &[0; 13]].concat());
+    let trak = fbox(b"trak", &fbox(b"mdia", &hdlr));
+    let body = [&mp4[at + 8..], &trak[..]].concat();
+    [&mp4[..at], &fbox(b"moov", &body)[..]].concat()
 }
 
 /// Fotograma RGB de un color liso.

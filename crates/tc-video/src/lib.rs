@@ -9,12 +9,14 @@
 pub mod decode;
 pub mod mp4;
 pub mod plan;
+pub mod stream;
 #[cfg(test)]
 mod testmux;
 
 pub use decode::{Clip, Frame, decode_mp4};
 pub use mp4::looks_like_mp4;
 pub use plan::{Limits, Plan};
+pub use stream::{VideoFrame, VideoInfo, VideoStream};
 
 /// Error de vídeo. Los textos son para registro (la UI cae a la miniatura estática).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

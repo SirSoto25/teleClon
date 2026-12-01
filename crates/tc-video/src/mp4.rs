@@ -80,6 +80,8 @@ pub struct Sample {
     pub duration: u32,
     /// Desplazamiento de composición (`ctts`): presentación = `dts + cts`.
     pub cts: i64,
+    /// Fotograma clave (`stss`): se puede empezar a decodificar aquí. Sin `stss`, todos lo son.
+    pub sync: bool,
 }
 
 /// Pista H.264 lista para decodificar.
@@ -245,7 +247,7 @@ fn sample_table(file: &[u8], stbl: &[u8]) -> Result<Vec<Sample>, VideoError> {
         let mut at = usize::try_from(chunk_at).map_err(|_| bad("trozo fuera del archivo"))?;
         for _ in 0..runs[run].1 {
             let Some(&size) = sizes.get(samples.len()) else { break 'chunks };
-            samples.push(Sample { offset: at, size, dts: 0, duration: 0, cts: 0 });
+            samples.push(Sample { offset: at, size, dts: 0, duration: 0, cts: 0, sync: true });
             at = at.saturating_add(size);
         }
     }
@@ -279,7 +281,26 @@ fn sample_table(file: &[u8], stbl: &[u8]) -> Result<Vec<Sample>, VideoError> {
             }
         }
     }
+    // stss (opcional): solo esas muestras son fotogramas clave.
+    if let Some(stss) = child(stbl, b"stss") {
+        let n = entries(stss, 4, 4)?;
+        let mut keys = Vec::with_capacity(n);
+        for e in 0..n {
+            keys.push(be32(stss, 8 + 4 * e)? as usize);
+        }
+        for (i, s) in samples.iter_mut().enumerate() {
+            s.sync = keys.binary_search(&(i + 1)).is_ok();
+        }
+    }
     Ok(samples)
+}
+
+/// ¿Tiene el MP4 alguna pista de audio (`hdlr` = `soun`)?
+pub fn has_audio(file: &[u8]) -> bool {
+    let Some(moov) = child(file, b"moov") else { return false };
+    boxes(moov).filter(|(t, ..)| t == b"trak").any(|(_, trak, _)| {
+        child(trak, b"mdia").and_then(|m| child(m, b"hdlr")).is_some_and(|h| h.get(8..12) == Some(b"soun"))
+    })
 }
 
 /// Pasa una muestra AVCC (NAL con prefijo de longitud) a Annex B (códigos de inicio) al final de `out`.
