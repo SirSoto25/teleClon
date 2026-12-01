@@ -741,8 +741,8 @@ fn media_box<'a>(app: &'a App, peer: PeerRef, m: &'a Message, md: &'a tc_core::M
                 .into()
         }
     };
-    if md.kind == MediaKind::Photo && md.file.is_some() && !conv::is_local(m) {
-        mouse_area(el).interaction(iced::mouse::Interaction::Pointer).on_press(Msg::OpenPhoto { peer, msg: m.id }).into()
+    if let Some(open) = viewer_msg(peer, m) {
+        mouse_area(el).interaction(iced::mouse::Interaction::Pointer).on_press(open).into()
     } else {
         el
     }
@@ -900,4 +900,14 @@ fn compose_strip<'a>(app: &'a App, cv: &'a Conversation) -> Option<Element<'a, M
         .align_y(Alignment::Center)
         .into(),
     )
+}
+
+/// Qué abre el clic en el medio de `m`: el visor de fotos o el de vídeo (solo recibidos y descargables).
+pub fn viewer_msg(peer: PeerRef, m: &Message) -> Option<Msg> {
+    let md = m.media.as_ref().filter(|md| md.file.is_some() && !conv::is_local(m))?;
+    match md.kind {
+        tc_core::MediaKind::Photo => Some(Msg::OpenPhoto { peer, msg: m.id }),
+        tc_core::MediaKind::Video => Some(Msg::Video(crate::app::video::VideoMsg::Open { peer, msg: m.id })),
+        _ => None,
+    }
 }

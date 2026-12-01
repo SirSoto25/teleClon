@@ -223,3 +223,52 @@ async fn opening_a_video_stops_the_audio_in_progress() {
     let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
     assert!(app.audio.current.is_none());
 }
+
+// --- vista ---
+
+#[tokio::test]
+async fn clicking_a_media_opens_the_right_viewer() {
+    use crate::view::conversation::viewer_msg;
+    let (_, peer, v) = boot(&[1000]).await;
+    assert!(matches!(viewer_msg(peer, &v[0]), Some(Msg::Video(VideoMsg::Open { .. }))));
+    let mut photo = v[0].clone();
+    photo.media.as_mut().unwrap().kind = MediaKind::Photo;
+    assert!(matches!(viewer_msg(peer, &photo), Some(Msg::OpenPhoto { .. })));
+    let mut gif = v[0].clone();
+    gif.media.as_mut().unwrap().kind = MediaKind::Gif;
+    assert!(viewer_msg(peer, &gif).is_none());
+    let mut nofile = v[0].clone();
+    nofile.media.as_mut().unwrap().file = None;
+    assert!(viewer_msg(peer, &nofile).is_none());
+    let mut local = v[0].clone();
+    local.id = MsgId(-5); // los envíos aún sin confirmar llevan un id local (<= 0)
+    assert!(viewer_msg(peer, &local).is_none());
+}
+
+#[test]
+fn clock_formats_minutes_and_hours() {
+    use crate::view::video::format_clock;
+    assert_eq!(format_clock(0), "0:00");
+    assert_eq!(format_clock(59_999), "0:59");
+    assert_eq!(format_clock(61_000), "1:01");
+    assert_eq!(format_clock(3_600_000), "1:00:00");
+}
+
+#[tokio::test]
+async fn every_phase_builds_its_view() {
+    let (mut app, peer, v) = boot(&[1000, MAX_VIDEO_BYTES + 1]).await;
+    let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
+    let _ = app.view(); // descargando
+    let file = file_of(&v[0]);
+    let _ = app.update(Msg::Video(VideoMsg::Loaded { file, result: Ok(VideoBytes(Arc::from(FIXTURE))) }));
+    let _ = app.view(); // abriendo
+    let r = open_player(Arc::from(FIXTURE), app.audio.player.clone(), file as u64);
+    let _ = app.update(Msg::Video(VideoMsg::Opened { file, result: r }));
+    tick_until(&mut app, |a| a.video.session.as_ref().is_some_and(|s| s.frame.is_some()));
+    let _ = app.view(); // reproduciendo
+    let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[1].id }));
+    let _ = app.view(); // error con salida externa
+    let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
+    let _ = app.update(Msg::Video(VideoMsg::Loaded { file, result: Err("Sin conexión".into()) }));
+    let _ = app.view(); // error con reintento
+}

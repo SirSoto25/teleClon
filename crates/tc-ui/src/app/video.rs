@@ -18,7 +18,8 @@ pub const MAX_VIDEO_BYTES: u64 = 400 * 1024 * 1024;
 pub const MAX_SIDE: u32 = 1280;
 /// Cada cuánto se sondea el reproductor.
 pub const VIDEO_TICK: Duration = Duration::from_millis(33);
-const STEP_SECS: i64 = 5;
+/// Segundos que saltan las flechas.
+pub const STEP_SECS: i32 = 5;
 
 /// Bytes del archivo. `Debug` no los vuelca.
 #[derive(Clone)]

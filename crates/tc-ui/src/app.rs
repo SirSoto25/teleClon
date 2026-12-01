@@ -1092,6 +1092,11 @@ impl App {
             out.extend(Self::media_request(*peer, m, MediaVariant::Full));
             out.extend(Self::media_request(*peer, m, MediaVariant::Thumb));
         }
+        if let Some(Overlay::Video { peer, msg }) = &self.overlay
+            && let Some(m) = self.conv.as_ref().filter(|c| c.peer == *peer).and_then(|c| c.find(*msg))
+        {
+            out.extend(Self::media_request(*peer, m, MediaVariant::Thumb));
+        }
         if let Some(cv) = &self.conv {
             out.extend(Self::avatar_request(cv.peer, self.dialog(cv.peer).and_then(|d| d.photo)));
             let (a, z) = cv.image_range();
@@ -1494,6 +1499,7 @@ impl App {
                 self.call(move |b| async move { b.delete_messages(peer, vec![id], revoke).await }, Msg::Op)
             }
             Msg::CloseOverlay => {
+                self.video_close();
                 self.overlay = None;
                 Task::none()
             }
@@ -2101,8 +2107,8 @@ impl App {
         match key.as_ref() {
             Key::Named(Named::Escape) => self.escape(),
             Key::Named(Named::Space) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::TogglePause)),
-            Key::Named(Named::ArrowLeft) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(-5))),
-            Key::Named(Named::ArrowRight) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(5))),
+            Key::Named(Named::ArrowLeft) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(-video::STEP_SECS))),
+            Key::Named(Named::ArrowRight) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(video::STEP_SECS))),
             Key::Named(Named::ArrowLeft) if matches!(self.overlay, Some(Overlay::Photo { .. })) => self.update(Msg::PhotoStep(-1)),
             Key::Named(Named::ArrowRight) if matches!(self.overlay, Some(Overlay::Photo { .. })) => self.update(Msg::PhotoStep(1)),
             // Navegación con Tab entre campos y botones enfocables (login, diálogos).

@@ -61,6 +61,8 @@ mod tests_folders;
 #[cfg(test)]
 mod tests_video;
 #[cfg(test)]
+mod tests_video_shots;
+#[cfg(test)]
 mod tests_folders_shots;
 #[cfg(test)]
 mod tests_forum_badge;
