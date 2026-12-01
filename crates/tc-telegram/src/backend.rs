@@ -431,6 +431,10 @@ impl ProfileApi for GrammersBackend {
 
 #[async_trait]
 impl DialogsApi for GrammersBackend {
+    async fn folders(&self) -> BackendResult<Vec<ChatFolder>> {
+        self.folders_impl().await
+    }
+
     async fn dialogs(&self, page: DialogsPage) -> BackendResult<Vec<Dialog>> {
         self.inner.ensure_logged_in()?;
         if page.offset == 0 {

@@ -300,6 +300,11 @@ pub fn apply_update(cache: &mut Cache, u: &tl::enums::Update, now: i64, out: &mu
                 }
             }
         }
+        U::DialogFilter(_) | U::DialogFilterOrder(_) | U::DialogFilters => {
+            if !ev.contains(&BackendEvent::FoldersChanged) {
+                ev.push(BackendEvent::FoldersChanged);
+            }
+        }
         U::NotifySettings(n) => match &n.peer {
             tl::enums::NotifyPeer::Peer(np) => {
                 let muted = is_muted(&n.notify_settings, now);

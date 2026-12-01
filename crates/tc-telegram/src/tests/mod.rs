@@ -4,6 +4,7 @@ mod audio;
 mod dialog_actions;
 mod fixtures;
 mod flows;
+mod folders;
 mod forum;
 mod gifs;
 mod mapping;

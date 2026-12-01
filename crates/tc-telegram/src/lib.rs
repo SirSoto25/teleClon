@@ -35,6 +35,7 @@ mod net;
 mod new_chats;
 mod peers;
 mod reactions;
+mod folders;
 mod search;
 mod secret;
 pub mod session;
