@@ -215,3 +215,40 @@ async fn rail_lists_fixed_then_account_folders() {
         [Folder::All, Folder::Unread, Folder::Personal, Folder::Groups, Folder::Channels, Folder::Account(2), Folder::Account(3), Folder::Account(4)]
     );
 }
+
+// --- correcciones de la revisión final ---
+
+#[test]
+fn users_of_unknown_dialogs_are_requested_when_folders_arrive() {
+    let mut app = app();
+    dialog(&mut app, PeerRef::User(UserId(555)), |_| {});
+    let _ = app.update(Msg::FoldersLoaded(Ok(vec![folder(|c| c.include_bots = true)])));
+    assert!(app.requested_users.contains(&UserId(555)), "sin su ficha no se sabe si es bot o contacto");
+    let mut none = self::app();
+    dialog(&mut none, PeerRef::User(UserId(556)), |_| {});
+    let _ = none.update(Msg::FoldersLoaded(Ok(Vec::new())));
+    assert!(!none.requested_users.contains(&UserId(556)), "sin carpetas no se pide nada");
+}
+
+#[test]
+fn archived_chats_follow_the_folder_rules_in_the_main_view() {
+    let mut app = app();
+    let (inc, typed, plain) = (user(&mut app, 1, true, false), user(&mut app, 2, true, false), user(&mut app, 3, true, false));
+    for p in [inc, typed, plain] {
+        dialog(&mut app, p, |d| d.archived = true);
+    }
+    let live = user(&mut app, 4, true, false);
+    dialog(&mut app, live, |_| {});
+    app.account_folders = vec![folder(|c| {
+        c.include_contacts = true;
+        c.include_peers = vec![inc];
+        c.exclude_peers = vec![plain];
+    })];
+    app.folder = Folder::Account(9);
+    let shown: Vec<PeerRef> = app.visible_dialogs().iter().map(|d| d.peer).collect();
+    assert!(shown.contains(&inc) && shown.contains(&typed), "los archivados que la carpeta admite salen en ella");
+    assert!(!shown.contains(&plain), "el excluido a mano no");
+    app.account_folders[0].exclude_archived = true;
+    let shown: Vec<PeerRef> = app.visible_dialogs().iter().map(|d| d.peer).collect();
+    assert!(shown.contains(&inc) && !shown.contains(&typed), "«excluir archivados» solo vale para los admitidos por tipo");
+}

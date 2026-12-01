@@ -64,13 +64,20 @@ impl App {
     }
 
     /// Un error (sin red, servidor sin soporte) conserva lo que hay y no avisa: las carpetas son un extra.
-    pub(crate) fn on_folders_loaded(&mut self, r: BackendResult<Vec<ChatFolder>>) {
-        let Ok(list) = r else { return };
+    /// Con carpetas, se piden las fichas de los usuarios con chat que aún no se conocen: sin ellas no se
+    /// sabe si son bots o contactos (el servidor las sirve de su caché si ya las trajo).
+    pub(crate) fn on_folders_loaded(&mut self, r: BackendResult<Vec<ChatFolder>>) -> Task<Msg> {
+        let Ok(list) = r else { return Task::none() };
         self.account_folders = list;
         if let Folder::Account(id) = self.folder
             && self.account_folder(id).is_none()
         {
             self.folder = Folder::All;
         }
+        if self.account_folders.is_empty() {
+            return Task::none();
+        }
+        let users: Vec<UserId> = self.dialogs.iter().filter_map(|d| if let PeerRef::User(u) = d.peer { Some(u) } else { None }).collect();
+        Task::batch(users.into_iter().map(|u| self.want_user(Some(u))).collect::<Vec<_>>())
     }
 }

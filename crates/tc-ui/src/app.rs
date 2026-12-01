@@ -880,7 +880,10 @@ impl App {
         let q = format::fold(self.search.trim());
         // Archivados aparte: solo con «Archivados» abierto (ver `app/chat_actions.rs`).
         let archived = self.chat_actions.show_archived;
-        let mut list: Vec<&Dialog> = self.dialogs.iter().filter(|d| d.archived == archived && self.in_folder(d, self.folder) && format::matches(&d.title, &q)).collect();
+        // En una carpeta de la cuenta los archivados salen si la carpeta los admite (`in_account_folder`).
+        let in_account = !archived && matches!(self.folder, Folder::Account(_));
+        let mut list: Vec<&Dialog> =
+            self.dialogs.iter().filter(|d| (in_account || d.archived == archived) && self.in_folder(d, self.folder) && format::matches(&d.title, &q)).collect();
         self.sort_pinned_of_folder(&mut list);
         list
     }
@@ -899,7 +902,7 @@ impl App {
     /// Chats con algo sin leer y con avisos en la carpeta `f` (contador del raíl). Misma cuenta que
     /// la insignia de cada fila ([`App::chat_badge`]: en un foro, la de sus temas).
     pub fn folder_unread(&self, f: Folder) -> usize {
-        self.dialogs.iter().filter(|d| !d.archived && self.chat_badge(d).counts() && self.in_folder(d, f)).count()
+        self.dialogs.iter().filter(|d| (!d.archived || matches!(f, Folder::Account(_))) && self.chat_badge(d).counts() && self.in_folder(d, f)).count()
     }
 
     fn toast(&mut self, text: String, error: bool) {
@@ -1350,10 +1353,7 @@ impl App {
                 Task::batch(users.into_iter().map(|u| self.want_user(Some(u))).collect::<Vec<_>>())
             }
             Msg::Backend(ev) => self.on_event(ev),
-            Msg::FoldersLoaded(r) => {
-                self.on_folders_loaded(r);
-                Task::none()
-            }
+            Msg::FoldersLoaded(r) => self.on_folders_loaded(r),
             Msg::SearchChanged(s) => {
                 self.search = s;
                 self.global_on_input();
