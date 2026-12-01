@@ -616,3 +616,9 @@ async fn new_chat_methods_are_forwarded_and_the_found_user_is_kept() {
     assert_eq!(c.user(tc_mock::STRANGER).await.unwrap().display_name(), "Carmen Vidal");
     assert_eq!(c.resolve_username("@carmen_vidal").await, Err(BackendError::Network));
 }
+
+#[tokio::test]
+async fn cached_backend_forwards_folders() {
+    let c = cached();
+    assert!(c.folders().await.is_ok_and(|f| !f.is_empty()));
+}

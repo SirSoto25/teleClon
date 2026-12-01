@@ -1869,7 +1869,7 @@ impl App {
             BackendEvent::DialogRemoved { peer } => self.on_dialog_removed(peer),
             BackendEvent::HistoryCleared { peer } => self.on_history_cleared(peer),
             // Ya tratados en `forum_event`.
-            BackendEvent::TopicMessageNew { .. } | BackendEvent::ForumTopicUpserted(_) | BackendEvent::ForumTopicsChanged { .. } => Task::none(),
+            BackendEvent::TopicMessageNew { .. } | BackendEvent::ForumTopicUpserted(_) | BackendEvent::ForumTopicsChanged { .. } | BackendEvent::FoldersChanged => Task::none(),
         }
     }
 

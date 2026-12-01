@@ -312,6 +312,9 @@ impl<B: ChatBackend> DialogsApi for MediaCacheLayer<B> {
     async fn mute_until(&self, peer: PeerRef, until: Option<tc_core::Timestamp>) -> BackendResult<()> {
         self.inner.mute_until(peer, until).await
     }
+    async fn folders(&self) -> BackendResult<Vec<tc_core::ChatFolder>> {
+        self.inner.folders().await
+    }
     async fn set_unread_mark(&self, peer: PeerRef, unread: bool) -> BackendResult<()> {
         self.inner.set_unread_mark(peer, unread).await
     }
@@ -635,6 +638,15 @@ mod tests {
         let layer = MediaCacheLayer::new(Arc::new(tc_mock::MockBackend::default()), cache);
         let p = layer.search_global(GlobalSearchQuery::new("a", 50)).await;
         assert!(p.is_ok_and(|p| !p.hits.is_empty()));
+    }
+
+    #[tokio::test]
+    async fn layer_forwards_folders() {
+        use tc_core::DialogsApi;
+        let tmp = TmpDir::new("layer-folders");
+        let cache = Arc::new(MediaCache::open(tmp.0.join("m"), Store::open_in_memory().unwrap(), 1 << 20).unwrap());
+        let layer = MediaCacheLayer::new(Arc::new(tc_mock::MockBackend::default()), cache);
+        assert!(layer.folders().await.is_ok_and(|f| !f.is_empty()));
     }
 
     /// «Nuevo chat» (S36): los dos métodos con implementación por defecto llegan al backend de dentro.

@@ -192,7 +192,7 @@ impl<B: ChatBackend> Shared<B> {
                         }
                     }
                     BackendEvent::ForumTopicUpserted(t) => forum::persist_topic(s, &t)?,
-                    BackendEvent::ForumTopicsChanged { .. } => {}
+                    BackendEvent::ForumTopicsChanged { .. } | BackendEvent::FoldersChanged => {}
                 }
                 Ok(())
             })
@@ -516,6 +516,9 @@ impl<B: ChatBackend> DialogsApi for CachedBackend<B> {
         self.shared.db(move |s| s.set_dialog_mute(cv::ensure_dialog(s, peer)?, until)).await
     }
 
+    async fn folders(&self) -> BackendResult<Vec<tc_core::ChatFolder>> {
+        self.shared.inner.folders().await
+    }
     async fn set_unread_mark(&self, peer: PeerRef, unread: bool) -> BackendResult<()> {
         self.shared.inner.set_unread_mark(peer, unread).await?;
         self.shared.db(move |s| s.set_dialog_unread_mark(cv::ensure_dialog(s, peer)?, unread)).await

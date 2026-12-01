@@ -12,6 +12,8 @@ pub enum ConnectionState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BackendEvent {
     Connection(ConnectionState),
+    /// Las carpetas de la cuenta cambiaron (en otro dispositivo): hay que volver a pedirlas.
+    FoldersChanged,
     /// Fila nueva o cambiada de la lista de chats.
     DialogUpserted(Dialog),
     MessageNew(Message),

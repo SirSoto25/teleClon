@@ -332,6 +332,9 @@ impl DialogsApi for ThreadScope {
     async fn mute_until(&self, peer: PeerRef, until: Option<Timestamp>) -> BackendResult<()> {
         self.inner.mute_until(peer, until).await
     }
+    async fn folders(&self) -> BackendResult<Vec<crate::ChatFolder>> {
+        self.inner.folders().await
+    }
     async fn set_unread_mark(&self, peer: PeerRef, unread: bool) -> BackendResult<()> {
         self.inner.set_unread_mark(peer, unread).await
     }

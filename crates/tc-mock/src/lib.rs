@@ -390,6 +390,15 @@ impl ProfileApi for MockBackend {
 
 #[async_trait]
 impl DialogsApi for MockBackend {
+    async fn folders(&self) -> BackendResult<Vec<ChatFolder>> {
+        self.inner.gate().await?;
+        let base = ChatFolder::default();
+        Ok(vec![
+            ChatFolder { id: 2, title: "Trabajo".into(), emoticon: Some("💼".into()), include_groups: true, include_peers: vec![BIG_CHAT], ..base.clone() },
+            ChatFolder { id: 3, title: "Familia".into(), include_contacts: true, exclude_muted: true, ..base.clone() },
+            ChatFolder { id: 4, title: "Canales".into(), include_broadcasts: true, ..base },
+        ])
+    }
     async fn dialogs(&self, page: DialogsPage) -> BackendResult<Vec<Dialog>> {
         self.inner.gate().await?;
         let st = self.inner.lock();
@@ -1168,3 +1177,19 @@ impl ChatBackend for MockBackend {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod folders_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn mock_serves_three_folders() {
+        let f = MockBackend::default().folders().await.unwrap();
+        assert_eq!(f.len(), 3);
+        let mut ids: Vec<i32> = f.iter().map(|x| x.id).collect();
+        ids.dedup();
+        assert_eq!(ids.len(), 3, "ids distintos");
+        assert!(f.iter().any(|x| !x.include_peers.is_empty()));
+        assert!(f.iter().any(|x| x.exclude_muted));
+    }
+}

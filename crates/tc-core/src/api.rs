@@ -49,6 +49,11 @@ pub trait DialogsApi: Send + Sync {
     async fn set_muted(&self, peer: PeerRef, muted: bool) -> BackendResult<()>;
     async fn save_draft(&self, peer: PeerRef, draft: Option<Draft>) -> BackendResult<()>;
 
+    /// Carpetas de la cuenta, en el orden del servidor (`messages.getDialogFilters`).
+    async fn folders(&self) -> BackendResult<Vec<crate::folder::ChatFolder>> {
+        Err(unsupported())
+    }
+
     // ---- Gestión de chats (menú contextual de la lista). Implementación por defecto: no soportado.
 
     /// Silencia hasta `until` (`None` = para siempre). Reactivar es `set_muted(peer, false)`.
