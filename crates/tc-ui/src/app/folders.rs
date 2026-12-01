@@ -6,7 +6,9 @@
 //! tres filtros de exclusión.
 use tc_core::*;
 
-use super::{App, Folder};
+use iced::Task;
+
+use super::{App, Folder, Msg};
 
 impl App {
     pub fn account_folder(&self, id: i32) -> Option<&ChatFolder> {
@@ -49,5 +51,26 @@ impl App {
         let Folder::Account(id) = self.folder else { return };
         let Some(f) = self.account_folder(id).filter(|f| !f.pinned_peers.is_empty()) else { return };
         list.sort_by_key(|d| f.pinned_peers.iter().position(|p| *p == d.peer).unwrap_or(usize::MAX));
+    }
+
+    /// Fijos y, a continuación, las carpetas de la cuenta (orden del raíl).
+    pub fn rail_folders(&self) -> Vec<Folder> {
+        Folder::ALL.into_iter().chain(self.account_folders.iter().map(|f| Folder::Account(f.id))).collect()
+    }
+
+    pub(crate) fn load_folders(&mut self) -> Task<Msg> {
+        self.folders_requests += 1;
+        self.call(|b| async move { b.folders().await }, Msg::FoldersLoaded)
+    }
+
+    /// Un error (sin red, servidor sin soporte) conserva lo que hay y no avisa: las carpetas son un extra.
+    pub(crate) fn on_folders_loaded(&mut self, r: BackendResult<Vec<ChatFolder>>) {
+        let Ok(list) = r else { return };
+        self.account_folders = list;
+        if let Folder::Account(id) = self.folder
+            && self.account_folder(id).is_none()
+        {
+            self.folder = Folder::All;
+        }
     }
 }

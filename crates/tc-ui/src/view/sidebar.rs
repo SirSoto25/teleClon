@@ -32,8 +32,11 @@ pub fn rail(app: &App) -> Element<'_, Msg> {
     let b = app.brasa;
     let mark = brand_mark(40.0, b);
 
-    let mut col = column![vgap(space::S3), mark, vgap(space::S3)].align_x(Alignment::Center).width(Length::Fixed(layout::RAIL_WIDTH));
-    for f in Folder::ALL {
+    let mut folders = column![].align_x(Alignment::Center).width(Length::Fixed(layout::RAIL_WIDTH));
+    for f in app.rail_folders() {
+        if matches!(f, Folder::Account(_)) && f == app.rail_folders()[Folder::ALL.len()] {
+            folders = folders.push(container(Space::new().height(Length::Fixed(1.0)).width(Length::Fixed(32.0))).style(style::fill(c(b.p.border))));
+        }
         let active = app.folder == f;
         let ic = if active {
             icon_fill(folder_icon(f), layout::ICON_LG, c(b.p.accent_text))
@@ -50,10 +53,14 @@ pub fn rail(app: &App) -> Element<'_, Msg> {
         } else {
             container(ic).width(Length::Fixed(40.0)).height(Length::Fixed(28.0)).align_x(Horizontal::Center).into()
         };
-        let label = t1(f.label(), ts::CAPTION, c(if active { b.p.text } else { b.p.text_muted }));
+        let name = crate::measure::ellipsize_to(&app.folder_label(f), ts::CAPTION, 56.0);
+        let label = t1(name, ts::CAPTION, c(if active { b.p.text } else { b.p.text_muted }));
         let cell = rail_button(ic, label.into(), b, Msg::SetFolder(f));
-        col = col.push(rail_row(cell, active, b));
+        folders = folders.push(rail_row(cell, active, b));
     }
+    let mut col = column![vgap(space::S3), mark, vgap(space::S3)].align_x(Alignment::Center).width(Length::Fixed(layout::RAIL_WIDTH));
+    // Con muchas carpetas el raíl hace scroll (sin barra); los conmutadores quedan abajo.
+    col = col.push(scrollable(folders).height(Length::Fill).direction(scrollable::Direction::Vertical(scrollable::Scrollbar::new().width(0).scroller_width(0))));
     let (theme_icon, theme_label) = match b.kind {
         ThemeKind::Dark => (Icon::Sun, "Claro"),
         ThemeKind::Light => (Icon::Moon, "Oscuro"),
@@ -65,7 +72,6 @@ pub fn rail(app: &App) -> Element<'_, Msg> {
         rail_row(rail_button(ic.into(), t1(label, ts::CAPTION, c(b.p.text_muted)).into(), b, msg), false, b)
     };
     col = col
-        .push(Space::new().height(Length::Fill))
         .push(toggle(Icon::Bell, "Avisos", false, Msg::Notify(crate::app::notify::NotifyMsg::Settings)))
         .push(toggle(Icon::Download, "Descargas", false, Msg::Dl(crate::app::downloads::DlMsg::Settings)))
         .push(toggle(theme_icon, theme_label, false, Msg::ToggleTheme))

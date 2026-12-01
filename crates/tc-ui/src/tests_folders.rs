@@ -157,3 +157,61 @@ fn counter_matches_the_chat_badge() {
     assert_eq!(app.folder_unread(Folder::Account(9)), 1, "solo los no leídos con avisos");
     let _ = Msg::SetFolder(Folder::Account(9));
 }
+
+// --- carga, evento y raíl ---
+
+async fn booted() -> (App, Arc<MockBackend>) {
+    let mock = Arc::new(MockBackend::new(MockConfig { now: Some(1_762_430_400), ..Default::default() }));
+    let backend: Backend = mock.clone();
+    let (mut app, _) = App::new(Flags { theme: ThemeKind::Dark, ..Flags::new(backend.clone()) });
+    let _ = app.update(Msg::Me(backend.me().await));
+    let _ = app.update(Msg::DialogsLoaded(backend.dialogs(DialogsPage { offset: 0, limit: 500, archived: false }).await));
+    (app, mock)
+}
+
+#[tokio::test]
+async fn folders_are_requested_after_the_dialogs_and_loaded() {
+    let (mut app, mock) = booted().await;
+    assert_eq!(app.folders_requests, 1, "se piden al cargar la lista de chats");
+    let _ = app.update(Msg::FoldersLoaded(mock.folders().await));
+    assert_eq!(app.account_folders.len(), 3);
+}
+
+#[tokio::test]
+async fn active_folder_removed_falls_back_to_all() {
+    let (mut app, mock) = booted().await;
+    let _ = app.update(Msg::FoldersLoaded(mock.folders().await));
+    let _ = app.update(Msg::SetFolder(Folder::Account(3)));
+    assert_eq!(app.folder, Folder::Account(3));
+    let mut left = mock.folders().await.unwrap();
+    left.retain(|f| f.id != 3);
+    let _ = app.update(Msg::FoldersLoaded(Ok(left)));
+    assert_eq!(app.folder, Folder::All, "la carpeta activa ya no existe");
+}
+
+#[tokio::test]
+async fn folders_error_keeps_the_list_and_shows_no_toast() {
+    let (mut app, mock) = booted().await;
+    let _ = app.update(Msg::FoldersLoaded(mock.folders().await));
+    let _ = app.update(Msg::FoldersLoaded(Err(BackendError::Network)));
+    assert_eq!(app.account_folders.len(), 3);
+    assert!(app.toasts.is_empty());
+}
+
+#[tokio::test]
+async fn folders_changed_event_requests_them_again() {
+    let (mut app, _) = booted().await;
+    let before = app.folders_requests;
+    let _ = app.update(Msg::Backend(BackendEvent::FoldersChanged));
+    assert_eq!(app.folders_requests, before + 1);
+}
+
+#[tokio::test]
+async fn rail_lists_fixed_then_account_folders() {
+    let (mut app, mock) = booted().await;
+    let _ = app.update(Msg::FoldersLoaded(mock.folders().await));
+    assert_eq!(
+        app.rail_folders(),
+        [Folder::All, Folder::Unread, Folder::Personal, Folder::Groups, Folder::Channels, Folder::Account(2), Folder::Account(3), Folder::Account(4)]
+    );
+}

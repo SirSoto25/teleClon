@@ -59,6 +59,8 @@ mod tests_forum;
 #[cfg(test)]
 mod tests_folders;
 #[cfg(test)]
+mod tests_folders_shots;
+#[cfg(test)]
 mod tests_forum_badge;
 #[cfg(test)]
 mod tests_read_sync;

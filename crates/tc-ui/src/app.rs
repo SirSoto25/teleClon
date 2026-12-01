@@ -297,6 +297,7 @@ pub enum Msg {
     GroupLoaded(BackendResult<Group>),
     Secrets(BackendResult<Vec<SecretChat>>),
     Backend(BackendEvent),
+    FoldersLoaded(BackendResult<Vec<ChatFolder>>),
     SearchChanged(String),
     ClearSearch,
     Global(global_search::GlobalMsg),
@@ -413,6 +414,8 @@ pub struct App {
     pub folder: Folder,
     /// Carpetas de la cuenta, en el orden del servidor (ADR-0015).
     pub account_folders: Vec<ChatFolder>,
+    /// Cuántas veces se han pedido las carpetas (para las pruebas).
+    pub(crate) folders_requests: u32,
     pub list_from_top: f32,
     pub list_viewport: f32,
     pub conv: Option<Conversation>,
@@ -547,6 +550,7 @@ impl App {
             search: String::new(),
             folder: Folder::All,
             account_folders: Vec::new(),
+            folders_requests: 0,
             list_from_top: 0.0,
             list_viewport: 800.0,
             conv: None,
@@ -1308,6 +1312,7 @@ impl App {
                 // foro se ponen en cola al llegar su grupo, en `GroupLoaded`).
                 let forums = self.forums_to_prefetch();
                 tasks.push(self.forum_prefetch(forums));
+                tasks.push(self.load_folders());
                 Task::batch(tasks)
             }
             Msg::DialogsLoaded(Err(e)) => {
@@ -1345,6 +1350,10 @@ impl App {
                 Task::batch(users.into_iter().map(|u| self.want_user(Some(u))).collect::<Vec<_>>())
             }
             Msg::Backend(ev) => self.on_event(ev),
+            Msg::FoldersLoaded(r) => {
+                self.on_folders_loaded(r);
+                Task::none()
+            }
             Msg::SearchChanged(s) => {
                 self.search = s;
                 self.global_on_input();
@@ -1879,7 +1888,8 @@ impl App {
             BackendEvent::DialogRemoved { peer } => self.on_dialog_removed(peer),
             BackendEvent::HistoryCleared { peer } => self.on_history_cleared(peer),
             // Ya tratados en `forum_event`.
-            BackendEvent::TopicMessageNew { .. } | BackendEvent::ForumTopicUpserted(_) | BackendEvent::ForumTopicsChanged { .. } | BackendEvent::FoldersChanged => Task::none(),
+            BackendEvent::TopicMessageNew { .. } | BackendEvent::ForumTopicUpserted(_) | BackendEvent::ForumTopicsChanged { .. } => Task::none(),
+            BackendEvent::FoldersChanged => self.load_folders(),
         }
     }
 
