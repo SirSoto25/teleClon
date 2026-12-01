@@ -21,6 +21,7 @@ pub mod sidebar;
 pub mod stickers;
 /// Grupos con temas: lista de temas, cabecera de un tema y su menú.
 pub mod topics;
+pub mod video;
 
 use iced::alignment::{Horizontal, Vertical};
 use iced::widget::{Space, button, checkbox, column, container, image, mouse_area, opaque, responsive, row, scrollable, stack, text_input, tooltip};
@@ -106,6 +107,9 @@ fn overlay<'a>(app: &'a App, o: &'a Overlay) -> Element<'a, Msg> {
     if let Overlay::Photo { peer, msg } = o {
         return photo_viewer(app, *peer, *msg, k);
     }
+    if let Overlay::Video { .. } = o {
+        return video::overlay(app);
+    }
     let scale = if app.anim.pref.is_reduced() { 1.0 } else { 0.97 + 0.03 * k };
     let width = 480.0 * scale;
     let panel: Element<'a, Msg> = match o {
@@ -142,7 +146,7 @@ fn overlay<'a>(app: &'a App, o: &'a Overlay) -> Element<'a, Msg> {
         Overlay::DownloadDir => downloads::dir_panel(app),
         Overlay::Notifications => notify::settings_panel(app),
         Overlay::NewChat(n) => new_chat::panel(app, n),
-        Overlay::Photo { .. } => unreachable!("el visor se dibuja aparte"),
+        Overlay::Photo { .. } | Overlay::Video { .. } => unreachable!("el visor se dibuja aparte"),
     };
     let panel = container(panel).padding(space::S6).width(Length::Fixed(width)).style(style::raised(b, 3, radius::XL));
     let scrim = mouse_area(container(Space::new()).width(Length::Fill).height(Length::Fill).style(style::scrim(b, k))).on_press(Msg::CloseOverlay);

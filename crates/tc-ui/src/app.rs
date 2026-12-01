@@ -31,6 +31,7 @@ pub mod chat_actions;
 /// Búsqueda dentro del chat abierto: barra, contador, saltos y filtros (fase B2).
 pub mod find;
 pub mod folders;
+pub mod video;
 pub mod global_search;
 /// Grupos con temas: lista de temas y conversación de un tema.
 pub mod forum;
@@ -235,6 +236,8 @@ pub enum Overlay {
     Ttl { confirm_discard: bool },
     /// Visor de una foto a pantalla completa.
     Photo { peer: PeerRef, msg: MsgId },
+    /// Visor de un vídeo (ADR-0016, `app/video.rs`).
+    Video { peer: PeerRef, msg: MsgId },
     /// Carpeta de descargas: ver la actual, elegir otra o restablecerla (`app/downloads.rs`).
     DownloadDir,
     /// Ajustes de notificaciones (S28, `app/notify.rs`).
@@ -353,6 +356,7 @@ pub enum Msg {
     PhotoZoom(Option<bool>),
     /// Notas de voz y audios (ver `audio.rs`).
     Audio(crate::audio::AudioMsg),
+    Video(video::VideoMsg),
     /// Menús contextuales de chats y mensajes (ver `app/chat_actions.rs`).
     Chat(chat_actions::ChatMsg),
     /// Lectura de la conversación: paginación hacia lo nuevo y marcado progresivo (`reading.rs`).
@@ -446,6 +450,7 @@ pub struct App {
     pub downloads: HashMap<i64, (u64, u64)>,
     /// Reproductor de notas de voz y audios, y sus descargas.
     pub audio: crate::audio::AudioState,
+    pub video: video::VideoUi,
     /// Menús contextuales, confirmaciones y selección de mensajes (`app/chat_actions.rs`).
     pub chat_actions: chat_actions::ChatActions,
     /// Animación de los stickers TGS (fotogramas en caché, foco de la ventana, hover del selector).
@@ -573,6 +578,7 @@ impl App {
             images: Images::default(),
             downloads: HashMap::new(),
             audio: crate::audio::AudioState::default(),
+            video: video::VideoUi::default(),
             chat_actions: chat_actions::ChatActions::default(),
             sticker_anims: crate::sticker_anim::StickerAnims::default(),
             forum: forum::ForumUi::default(),
@@ -687,6 +693,7 @@ impl App {
             subs.push(Subscription::run_with(BackendHandle(b.clone()), backend_events).map(Msg::Backend));
         }
         subs.extend(self.notify_subscription());
+        subs.extend(self.video_subscriptions());
         if let Some(a) = &self.auth {
             subs.push(Subscription::run_with(AuthHandle(a.clone()), auth_events).map(|s| Msg::Login(LoginMsg::Event(s))));
         }
@@ -1144,7 +1151,7 @@ impl App {
 
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
         // Los mensajes de cada frame, reloj, ratón y tecleo no cambian lo que hay que cargar.
-        let pump = !matches!(msg, Msg::Frame(_) | Msg::Tick(_) | Msg::Hover(_) | Msg::Edit(_) | Msg::DemoTick(_) | Msg::Audio(crate::audio::AudioMsg::Tick) | Msg::StickerAnim(_))
+        let pump = !matches!(msg, Msg::Frame(_) | Msg::Tick(_) | Msg::Hover(_) | Msg::Edit(_) | Msg::DemoTick(_) | Msg::Audio(crate::audio::AudioMsg::Tick) | Msg::Video(video::VideoMsg::Tick) | Msg::StickerAnim(_))
             && !matches!(msg, Msg::Chat(chat_actions::ChatMsg::HoverChat(_)) | Msg::Find(find::FindMsg::Tick(_) | find::FindMsg::Input(_)));
         let task = self.update_inner(msg);
         if pump { Task::batch([task, self.pump_images(), self.pump_gif_anims()]) } else { task }
@@ -1353,6 +1360,7 @@ impl App {
                 Task::batch(users.into_iter().map(|u| self.want_user(Some(u))).collect::<Vec<_>>())
             }
             Msg::Backend(ev) => self.on_event(ev),
+            Msg::Video(m) => self.on_video(m),
             Msg::FoldersLoaded(r) => self.on_folders_loaded(r),
             Msg::SearchChanged(s) => {
                 self.search = s;
@@ -2053,6 +2061,10 @@ impl App {
         if self.chat_actions_escape() {
             return Task::none();
         }
+        if matches!(self.overlay, Some(Overlay::Video { .. })) {
+            self.video_close();
+            return Task::none();
+        }
         if self.overlay.take().is_some() {
             return Task::none();
         }
@@ -2088,6 +2100,9 @@ impl App {
         }
         match key.as_ref() {
             Key::Named(Named::Escape) => self.escape(),
+            Key::Named(Named::Space) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::TogglePause)),
+            Key::Named(Named::ArrowLeft) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(-5))),
+            Key::Named(Named::ArrowRight) if matches!(self.overlay, Some(Overlay::Video { .. })) => self.update(Msg::Video(video::VideoMsg::SeekBy(5))),
             Key::Named(Named::ArrowLeft) if matches!(self.overlay, Some(Overlay::Photo { .. })) => self.update(Msg::PhotoStep(-1)),
             Key::Named(Named::ArrowRight) if matches!(self.overlay, Some(Overlay::Photo { .. })) => self.update(Msg::PhotoStep(1)),
             // Navegación con Tab entre campos y botones enfocables (login, diálogos).

@@ -109,6 +109,11 @@ impl AudioState {
         self.bytes.contains_key(&file)
     }
 
+    /// Ya no hay nada que arrancar al terminar una descarga.
+    pub(crate) fn clear_pending(&mut self) {
+        self.pending = None;
+    }
+
     fn remember(&mut self, file: i64, bytes: Arc<[u8]>) {
         if self.bytes.contains_key(&file) || bytes.len() > BYTES_CACHE {
             return;
@@ -226,6 +231,8 @@ impl App {
             AudioMsg::Toggle { peer, msg } => {
                 let Some((md, file)) = audio_of(self, peer, msg) else { return Task::none() };
                 let (fref, id, mime) = (file.clone(), file.id, md.audio.as_ref().and_then(|a| a.mime.clone()));
+                // Un solo sonido a la vez: si había un vídeo, se cierra.
+                self.video_close();
                 let a = &mut self.audio;
                 let mine = a.current.is_some_and(|c| c.2 == id);
                 if let Some(st) = a.player.status().filter(|s| mine && s.key == id as u64) {
