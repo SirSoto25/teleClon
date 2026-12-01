@@ -32,7 +32,7 @@ Formato de texto (negrita cursiva código spoiler enlace),message types,should,y
 Detección de enlaces y menciones,message types,should,yes,partial,[incompleto] entidades Mention/Url/Hashtag del servidor se colorean (conv.rs); sin detección propia ni clic
 Vista previa de enlaces,message types,could,yes,no,
 Fotos,message types,must,yes,partial,"[sin real] descarga y miniatura/vista completa reales, visor con zoom/navegación (tc-ui media.rs, tc-telegram media.rs, tests_media.rs); sin envío de fotos desde la UI"
-Vídeos,message types,must,yes,partial,[incompleto] solo miniatura con icono de reproducir y visor de miniatura; sin reproducción ni envío
+Vídeos,message types,must,yes,partial,"[sin real] reproducción in-app de MP4 H.264+AAC (visor con play/pausa/barra/saltos, descarga entera ≤ 400 MB); HEVC/AV1/WebM y los muy grandes se abren con el sistema; sin envío de vídeo"
 Archivos/documentos,message types,must,yes,yes,"VERIFICADO REAL (2026-11-14); tarjeta con progreso, abrir, Guardar como"
 Notas de voz,message types,should,yes,partial,"[incompleto][sin real] recibir y reproducir con forma de onda (tc-audio, tc-ui audio.rs, tests_audio.rs, ADR-0007); sin grabar; sin sonido real probado"
 Audio/música (reproductor),message types,could,yes,partial,"[sin real] reproductor con título/intérprete, velocidad, salto (tc-audio Player, ADR-0007); sin altavoces probados en ningún SO"
@@ -85,7 +85,7 @@ Pegar imagen desde portapapeles,attachments,should,yes,yes,VERIFICADO REAL (2026
 Diálogo de envío con pie de foto y comprimir/archivo,attachments,must,yes,yes,VERIFICADO REAL (2026-11-14); tc-ui view/send_dialog.rs
 Progreso de subida y descarga con cancelar,attachments,must,yes,yes,"VERIFICADO REAL (2026-11-14); TransferProgress, cancel_transfer; ADR-0011"
 Subida por partes reanudable,attachments,should,yes,no,parte difícil
-Visor de medios con zoom y navegación,attachments,must,yes,partial,"[sin real] Overlay::Photo con ←/→, rueda/doble clic 100 %, Esc/X/clic fuera (tc-ui view/, tests_media.rs); solo fotos, sin zoom con desplazamiento ni vídeo"
+Visor de medios con zoom y navegación,attachments,must,yes,partial,"[sin real] Overlay::Photo con ←/→, rueda/doble clic 100 %, Esc/X/clic fuera (tc-ui view/, tests_media.rs); fotos con zoom; vídeo en su propio visor (ADR-0016); sin zoom con desplazamiento"
 Descargar/guardar archivo,attachments,must,yes,yes,VERIFICADO REAL (2026-11-14); .part + rename atómico; carpeta configurable (Descargas/Telegram Desktop o Telegram)
 Miniaturas y caché de medios,attachments,must,yes,partial,"[sin real] caché LRU en memoria (tc-ui media.rs, 96 MiB) y de disco (tc-store media_cache.rs, MediaCacheLayer); sin stripped_thumb como placeholder"
 Atajos de teclado básicos,ux,should,yes,partial,"Ctrl+F buscar, Ctrl+O archivo, Ctrl+K lista, Ctrl+E emojis, Ctrl+1-5 filtros"

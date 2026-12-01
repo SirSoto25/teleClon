@@ -624,6 +624,12 @@ Capturas: `screens/s37-busqueda-global-*.png`.
 - Etiqueta `caption` recortada a 56 px; sin título, «Carpeta». El raíl hace scroll (sin barra) y los conmutadores quedan abajo. Sin tokens nuevos.
 Captura: `screens/s38-carpetas-raiz.png`.
 
+### 8.18 Visor de vídeo (S39)
+- Mismo marco que el visor de fotos: fondo `black` al 92 %, fotograma ajustado a la ventana (opacidad de la entrada), botón cerrar arriba a la derecha.
+- Abajo, sobre una píldora negra al 60 %: botón play/pausa (`Icon::Play`/`Icon::Pause`), barra de posición (`slider`) y `m:ss / m:ss` (`caption`).
+- Estados: «Descargando el vídeo… N %» y «Abriendo el vídeo…» (sobre la miniatura), error con «Reintentar» o «Abrir con el sistema». Sin tokens nuevos.
+Capturas: `screens/s39-video-*.png`.
+
 ## Registro de cambios de este documento
 | Fecha | Versión | Cambio |
 | --- | --- | --- |

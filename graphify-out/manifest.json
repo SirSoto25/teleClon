@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/app.rs": {
-    "mtime": 1796142346.7027538,
-    "seen": 1796142535.5764368,
-    "ast_hash": "2808a94e42affcc8d934f52dc0b1d1a7",
+    "mtime": 1796145519.8950408,
+    "seen": 1796145829.1999905,
+    "ast_hash": "a9195b1df175380634ffec49a93ac98f",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/conv.rs": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/lib.rs": {
-    "mtime": 1796142396.9728155,
-    "seen": 1796142535.5767708,
-    "ast_hash": "0e719284e458b9e165f3263a29310da5",
+    "mtime": 1796145584.5324442,
+    "seen": 1796145829.200321,
+    "ast_hash": "622e5fca5d62fcb401e51b03bf7b81a4",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/measure.rs": {
@@ -240,15 +240,15 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/view/conversation.rs": {
-    "mtime": 1796057984.1804743,
-    "seen": 1796058326.2699475,
-    "ast_hash": "c4331873b6bfe6a5c322766583b9e8bf",
+    "mtime": 1796145596.7932932,
+    "seen": 1796145829.2009556,
+    "ast_hash": "db6c05d9be68236541d69b19ae80d9c1",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/view/mod.rs": {
-    "mtime": 1796057984.1795113,
-    "seen": 1796058326.2700386,
-    "ast_hash": "3f4e27082c879039f2ab1ce45f1fb708",
+    "mtime": 1796145315.6390831,
+    "seen": 1796145829.2010605,
+    "ast_hash": "b6f2a0ce9de8f6582dbf9fdfcd04e575",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/view/sidebar.rs": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "docs/agents/registry.md": {
-    "mtime": 1796142528.7483804,
-    "seen": 1796142535.578378,
-    "ast_hash": "c3139975df47da00f7776be840c9ca4a",
+    "mtime": 1796145819.5269003,
+    "seen": 1796145829.2018404,
+    "ast_hash": "7a591bd16080cefe1adbe49165edea3e",
     "semantic_hash": ""
   },
   "docs/architecture.md": {
@@ -324,15 +324,15 @@
     "semantic_hash": ""
   },
   "docs/design/system.md": {
-    "mtime": 1796142528.74764,
-    "seen": 1796142535.5784416,
-    "ast_hash": "6fe5a792f1c79fdc13b4097024c13154",
+    "mtime": 1796145819.5260248,
+    "seen": 1796145829.2018962,
+    "ast_hash": "08487abcaa15b1bf096cfdb956918446",
     "semantic_hash": ""
   },
   "docs/logs/log.md": {
-    "mtime": 1796142528.750258,
-    "seen": 1796142535.5784433,
-    "ast_hash": "932a1b2c5bff55ab3fa26d066fbdf777",
+    "mtime": 1796145819.5299115,
+    "seen": 1796145829.2018974,
+    "ast_hash": "39eb1480ef61ccb62be8ff0f16f83364",
     "semantic_hash": ""
   },
   "docs/research/design-skills.md": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/audio.rs": {
-    "mtime": 1794242833.0030432,
-    "seen": 1794243402.8454525,
-    "ast_hash": "703f8e8f1d20053f58f0268e028472e0",
+    "mtime": 1796145312.1637375,
+    "seen": 1796145829.200206,
+    "ast_hash": "440c6a01dbf8dd3ca0d4c1610a910cb1",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/sticker_img.rs": {
@@ -1374,15 +1374,15 @@
     "semantic_hash": ""
   },
   "crates/tc-video/src/lib.rs": {
-    "mtime": 1794603866.025117,
-    "seen": 1794604584.8980126,
-    "ast_hash": "1adfe73f7e8caec6d8fd0f7a83df8488",
+    "mtime": 1796145162.9689782,
+    "seen": 1796145829.2012336,
+    "ast_hash": "1da8f3911ed842135822640165edda0e",
     "semantic_hash": ""
   },
   "crates/tc-video/src/mp4.rs": {
-    "mtime": 1794604388.835368,
-    "seen": 1794604584.8980136,
-    "ast_hash": "85ec57d4f7b332a6629ed4eb0b3e5124",
+    "mtime": 1796145017.5009823,
+    "seen": 1796145829.201235,
+    "ast_hash": "c5ad9553d3dbab894616da8cbab147c5",
     "semantic_hash": ""
   },
   "crates/tc-video/src/plan.rs": {
@@ -1392,9 +1392,9 @@
     "semantic_hash": ""
   },
   "crates/tc-video/src/testmux.rs": {
-    "mtime": 1794603781.2026994,
-    "seen": 1794604584.898016,
-    "ast_hash": "83e08e4a54e8c134c1609e72e56cac46",
+    "mtime": 1796145029.6253328,
+    "seen": 1796145829.2012558,
+    "ast_hash": "96ed69c5a6234108a9f403e9e312ed55",
     "semantic_hash": ""
   },
   "crates/tc-video/tests/fixture.rs": {
@@ -1914,21 +1914,21 @@
     "semantic_hash": ""
   },
   "crates/tc-telegram/src/tests/folders.rs": {
-    "mtime": 1796142179.473773,
-    "seen": 1796142535.5760877,
-    "ast_hash": "67fd9db958c772eb1992ae4fd222af77",
+    "mtime": 1796143289.940578,
+    "seen": 1796145829.1996124,
+    "ast_hash": "bbfa131389e30e8ce92737eb0ef9e9d4",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/app/folders.rs": {
-    "mtime": 1796142346.703226,
-    "seen": 1796142535.5764897,
-    "ast_hash": "8cfe27f25fc8fa9fc7b57231f3640fef",
+    "mtime": 1796142715.4833684,
+    "seen": 1796145829.2000465,
+    "ast_hash": "aa3e70045244903db292a304ad0ec274",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/tests_folders.rs": {
-    "mtime": 1796142346.677043,
-    "seen": 1796142535.5770981,
-    "ast_hash": "c3c6ef8a550907ec6d36c59c556123f5",
+    "mtime": 1796142702.6229763,
+    "seen": 1796145829.2006092,
+    "ast_hash": "bb11a8087f27e5c893218b0221fe0cef",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/tests_folders_shots.rs": {
@@ -1953,6 +1953,66 @@
     "mtime": 1796141891.2839344,
     "seen": 1796142535.5785904,
     "ast_hash": "365cefc2bde2967718787a00dc9219dc",
+    "semantic_hash": ""
+  },
+  "crates/tc-ui/src/app/video.rs": {
+    "mtime": 1796145519.8946512,
+    "seen": 1796145829.2002044,
+    "ast_hash": "2f06ea54d95ca054e151bfc42adb986a",
+    "semantic_hash": ""
+  },
+  "crates/tc-ui/src/tests_video.rs": {
+    "mtime": 1796145584.5191858,
+    "seen": 1796145829.200917,
+    "ast_hash": "e678257385feaae20f78b2dfb32949ef",
+    "semantic_hash": ""
+  },
+  "crates/tc-ui/src/tests_video_shots.rs": {
+    "mtime": 1796145658.6825128,
+    "seen": 1796145829.2009184,
+    "ast_hash": "bb2de46d04e2980b5ec7287447fc56fc",
+    "semantic_hash": ""
+  },
+  "crates/tc-ui/src/view/video.rs": {
+    "mtime": 1796145530.671587,
+    "seen": 1796145829.2011814,
+    "ast_hash": "02309fcf0ca56fcd25974e22f7291fe7",
+    "semantic_hash": ""
+  },
+  "crates/tc-video/src/player.rs": {
+    "mtime": 1796145176.7757597,
+    "seen": 1796145829.201253,
+    "ast_hash": "cbbeccd54705170afc6a4ea93582fae7",
+    "semantic_hash": ""
+  },
+  "crates/tc-video/src/stream.rs": {
+    "mtime": 1796145118.0347757,
+    "seen": 1796145829.2012541,
+    "ast_hash": "17c2f23980d75e718a15956551e57d18",
+    "semantic_hash": ""
+  },
+  "docs/adr/0016-reproductor-de-video.md": {
+    "mtime": 1796145819.4919107,
+    "seen": 1796145829.2018383,
+    "ast_hash": "c9e03e68216e376fbdb937e43c1a576d",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-01-reproductor-de-video.md": {
+    "mtime": 1796144978.3235524,
+    "seen": 1796145829.2020237,
+    "ast_hash": "e09df2b8ecff3bb5538bd2d92352bda7",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-01-reproductor-de-video-design.md": {
+    "mtime": 1796144853.89053,
+    "seen": 1796145829.2020671,
+    "ast_hash": "34ee5bacdf0f94c0de685f67435d50fd",
+    "semantic_hash": ""
+  },
+  "crates/tc-ui/tests/fixtures/video_aac_64x48.mp4": {
+    "mtime": 1796145209.5179083,
+    "seen": 1796145829.2028215,
+    "ast_hash": "1348d8b5704f524303e964acef2cc90a",
     "semantic_hash": ""
   }
 }

@@ -439,3 +439,9 @@
 - Pruebas nuevas: tc-mock 1, tc-store 5 (incl. capas), tc-telegram 3, tc-ui 11; captura `s38-carpetas-raiz.png`.
 - NO verificado: nada contra Telegram real (orden y límites, `include_peers` con chats sin cargar, `updateDialogFilters`). Entrega 2 sin empezar.
 - Revisión final (agente nuevo): 2 Important arreglados con prueba en rojo antes — usuarios con chat sin ficha (bots mal clasificados: ahora se piden al llegar las carpetas) y archivados que no salían en la carpeta (ahora la carpeta decide). Menores aplazados: `exclude_read` saca el chat abierto, chat secreto no sigue a su usuario, fijados globales sobre los de la carpeta, respuesta vieja de carpetas puede pisar la nueva, sin scroll al volver a «Todos».
+
+## 2026-12-01 — Reproductor de vídeo en la app (ADR-0016, flujo superpowers: brainstorming → plan → ejecución inline)
+- Petición: los vídeos no se reproducían in app (solo miniatura con icono). Quiere clips cortos y largos con play, pausa y barra. Enfoque A: reproductor propio sobre `tc-video` (OpenH264) y `tc-audio` (symphonia + rodio).
+- Hecho: `tc-video` (`stss`, `has_audio`, `VideoStream` en streaming con saltos, `VideoPlayer` con reloj de audio o de pared vía `AudioSync`), `tc-ui` (`Overlay::Video`, `app/video.rs`, `view/video.rs`, clic en los vídeos recibidos, Espacio/←/→/Esc, exclusión con el audio, salida «Abrir con el sistema» para HEVC/WebM/> 400 MB).
+- Pruebas nuevas: tc-video 12 (+ el MP4 real de x264 con B-frames), tc-ui 15 (+ MP4 real H.264+AAC de ffmpeg en `tests/fixtures`, que confirma que symphonia elige la pista de audio); capturas `s39-video-*.png`.
+- NO verificado: nada contra Telegram real (vídeos reales, 1080p, descarga entera), ni la sincronía con salida de audio real en la UI.
