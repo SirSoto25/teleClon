@@ -517,7 +517,20 @@ impl<B: ChatBackend> DialogsApi for CachedBackend<B> {
     }
 
     async fn folders(&self) -> BackendResult<Vec<tc_core::ChatFolder>> {
-        self.shared.inner.folders().await
+        match self.shared.inner.folders().await {
+            Ok(list) => {
+                let keep = list.clone();
+                if let Err(e) = self.shared.db(move |s| s.save_folder_list(&keep)).await {
+                    tracing::debug!(error = %e, "no se pudo guardar la lista de carpetas");
+                }
+                Ok(list)
+            }
+            Err(e) if is_transient(&e) => {
+                let cached = self.shared.db(|s| s.load_folder_list()).await?;
+                if cached.is_empty() { Err(e) } else { Ok(cached) }
+            }
+            Err(e) => Err(e),
+        }
     }
     async fn set_unread_mark(&self, peer: PeerRef, unread: bool) -> BackendResult<()> {
         self.shared.inner.set_unread_mark(peer, unread).await?;

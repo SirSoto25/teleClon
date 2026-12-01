@@ -117,6 +117,80 @@ impl Store {
     }
 }
 
+const FOLDER_LIST_KEY: &str = "chat_folders";
+
+fn peer_json(p: &tc_core::PeerRef) -> serde_json::Value {
+    use tc_core::PeerRef::*;
+    let (k, id) = match p {
+        User(u) => ("u", u.0),
+        Group(g) => ("g", g.0),
+        Secret(s) => ("s", i64::from(s.0)),
+    };
+    serde_json::json!({ "k": k, "id": id })
+}
+
+fn peer_of(v: &serde_json::Value) -> Option<tc_core::PeerRef> {
+    use tc_core::{GroupId, PeerRef, SecretChatId, UserId};
+    let id = v.get("id")?.as_i64()?;
+    match v.get("k")?.as_str()? {
+        "u" => Some(PeerRef::User(UserId(id))),
+        "g" => Some(PeerRef::Group(GroupId(id))),
+        "s" => Some(PeerRef::Secret(SecretChatId(i32::try_from(id).ok()?))),
+        _ => None,
+    }
+}
+
+impl Store {
+    /// Guarda la lista de carpetas de la cuenta tal como la dio el servidor (caché para abrir sin red).
+    pub fn save_folder_list(&self, list: &[tc_core::ChatFolder]) -> Result<()> {
+        let peers = |v: &[tc_core::PeerRef]| v.iter().map(peer_json).collect::<Vec<_>>();
+        let items: Vec<serde_json::Value> = list
+            .iter()
+            .map(|f| {
+                serde_json::json!({
+                    "id": f.id, "title": f.title, "emoticon": f.emoticon,
+                    "flags": [f.include_contacts, f.include_non_contacts, f.include_groups, f.include_broadcasts, f.include_bots,
+                              f.exclude_muted, f.exclude_read, f.exclude_archived],
+                    "include": peers(&f.include_peers), "exclude": peers(&f.exclude_peers), "pinned": peers(&f.pinned_peers),
+                })
+            })
+            .collect();
+        self.set_setting(FOLDER_LIST_KEY, &serde_json::Value::Array(items).to_string())
+    }
+
+    /// Última lista de carpetas guardada (vacía si no hay).
+    pub fn load_folder_list(&self) -> Result<Vec<tc_core::ChatFolder>> {
+        let Some(raw) = self.get_setting(FOLDER_LIST_KEY)? else { return Ok(Vec::new()) };
+        let Ok(serde_json::Value::Array(items)) = serde_json::from_str::<serde_json::Value>(&raw) else { return Ok(Vec::new()) };
+        let peers = |v: &serde_json::Value, k: &str| -> Vec<tc_core::PeerRef> {
+            v.get(k).and_then(|a| a.as_array()).map(|a| a.iter().filter_map(peer_of).collect()).unwrap_or_default()
+        };
+        Ok(items
+            .iter()
+            .filter_map(|v| {
+                let fl: Vec<bool> = v.get("flags")?.as_array()?.iter().map(|b| b.as_bool().unwrap_or(false)).collect();
+                let f = |i: usize| fl.get(i).copied().unwrap_or(false);
+                Some(tc_core::ChatFolder {
+                    id: i32::try_from(v.get("id")?.as_i64()?).ok()?,
+                    title: v.get("title")?.as_str()?.to_string(),
+                    emoticon: v.get("emoticon").and_then(|e| e.as_str()).map(String::from),
+                    include_contacts: f(0),
+                    include_non_contacts: f(1),
+                    include_groups: f(2),
+                    include_broadcasts: f(3),
+                    include_bots: f(4),
+                    exclude_muted: f(5),
+                    exclude_read: f(6),
+                    exclude_archived: f(7),
+                    include_peers: peers(v, "include"),
+                    exclude_peers: peers(v, "exclude"),
+                    pinned_peers: peers(v, "pinned"),
+                })
+            })
+            .collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

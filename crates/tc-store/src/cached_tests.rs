@@ -622,3 +622,42 @@ async fn cached_backend_forwards_folders() {
     let c = cached();
     assert!(c.folders().await.is_ok_and(|f| !f.is_empty()));
 }
+
+#[tokio::test]
+async fn folders_roundtrip_through_the_store() {
+    let store = Store::open_in_memory().unwrap();
+    let list = vec![ChatFolder {
+        id: 7,
+        title: "Mixta ñ".into(),
+        emoticon: Some("📁".into()),
+        include_contacts: true,
+        include_non_contacts: true,
+        include_groups: true,
+        include_broadcasts: true,
+        include_bots: true,
+        exclude_muted: true,
+        exclude_read: true,
+        exclude_archived: true,
+        include_peers: vec![PeerRef::User(UserId(5)), PeerRef::Group(GroupId(-9))],
+        exclude_peers: vec![PeerRef::Secret(SecretChatId(3))],
+        pinned_peers: vec![PeerRef::User(UserId(6))],
+    }];
+    store.save_folder_list(&list).unwrap();
+    assert_eq!(store.load_folder_list().unwrap(), list);
+    assert_eq!(Store::open_in_memory().unwrap().load_folder_list().unwrap(), Vec::<ChatFolder>::new());
+}
+
+#[tokio::test]
+async fn folders_offline_serve_cache() {
+    let c = cached();
+    let online = c.folders().await.unwrap();
+    c.inner().set_offline(true);
+    assert_eq!(c.folders().await.unwrap(), online, "sin red: la última lista conocida");
+}
+
+#[tokio::test]
+async fn folders_offline_without_cache_is_error() {
+    let c = cached();
+    c.inner().set_offline(true);
+    assert!(c.folders().await.is_err());
+}
