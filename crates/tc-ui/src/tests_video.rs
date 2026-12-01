@@ -9,7 +9,7 @@ use tc_core::*;
 use tc_mock::{MockBackend, MockConfig};
 use tc_theme::ThemeKind;
 
-use crate::app::video::{MAX_VIDEO_BYTES, Phase, VideoBytes, VideoMsg, open_player};
+use crate::app::video::{MAX_VIDEO_BYTES, Phase, VideoBytes, VideoFail, VideoMsg, fail_from_backend, open_player};
 use crate::app::{App, Backend, Flags, Msg, Overlay};
 use crate::audio::AudioState;
 use crate::conv::PAGE;
@@ -174,7 +174,7 @@ async fn unsupported_or_broken_files_offer_the_external_exit() {
 async fn download_failure_can_be_retried() {
     let (mut app, peer, v) = boot(&[1000]).await;
     let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
-    let _ = app.update(Msg::Video(VideoMsg::Loaded { file: file_of(&v[0]), result: Err("Sin conexión".into()) }));
+    let _ = app.update(Msg::Video(VideoMsg::Loaded { file: file_of(&v[0]), result: Err(VideoFail { text: "Sin conexión".into(), external: false }) }));
     assert!(matches!(phase(&app), Some(Phase::Failed { external: false, text }) if text == "Sin conexión"));
     let _ = app.update(Msg::Video(VideoMsg::Retry));
     assert_eq!(phase(&app), Some(&Phase::Downloading));
@@ -269,6 +269,59 @@ async fn every_phase_builds_its_view() {
     let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[1].id }));
     let _ = app.view(); // error con salida externa
     let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
-    let _ = app.update(Msg::Video(VideoMsg::Loaded { file, result: Err("Sin conexión".into()) }));
+    let _ = app.update(Msg::Video(VideoMsg::Loaded { file, result: Err(VideoFail { text: "Sin conexión".into(), external: false }) }));
     let _ = app.view(); // error con reintento
+}
+
+
+// --- correcciones de la revisión final ---
+
+#[test]
+fn the_size_limit_matches_the_backend_and_backend_refusals_offer_the_external_exit() {
+    assert_eq!(MAX_VIDEO_BYTES, 128 * 1024 * 1024, "el backend no baja documentos de más de 128 MB a memoria");
+    assert!(fail_from_backend(&BackendError::InvalidInput("media")).external);
+    assert!(!fail_from_backend(&BackendError::Network).external);
+}
+
+#[tokio::test]
+async fn a_download_refused_by_the_backend_goes_to_the_external_exit() {
+    let (mut app, peer, v) = boot(&[1000]).await;
+    let _ = app.update(Msg::Video(VideoMsg::Open { peer, msg: v[0].id }));
+    let _ = app.update(Msg::Video(VideoMsg::Loaded { file: file_of(&v[0]), result: Err(fail_from_backend(&BackendError::InvalidInput("media"))) }));
+    assert!(matches!(phase(&app), Some(Phase::Failed { external: true, .. })));
+}
+
+#[tokio::test]
+async fn logging_out_stops_the_video() {
+    let (mut app, peer, v) = boot(&[1000]).await;
+    playing(&mut app, peer, &v[0]);
+    let _ = app.back_to_login();
+    assert!(app.video.session.is_none() && app.overlay.is_none());
+}
+
+#[tokio::test]
+async fn clicking_the_picture_does_not_close_the_viewer_but_the_backdrop_does() {
+    use iced::Point;
+    let (mut app, peer, v) = boot(&[1000]).await;
+    playing(&mut app, peer, &v[0]);
+    tick_until(&mut app, |a| a.video.session.as_ref().is_some_and(|s| s.frame.is_some()));
+    let _ = app.update(Msg::Frame(Instant::now()));
+    for i in 1..=120u64 {
+        let _ = app.update(Msg::Frame(Instant::now() + Duration::from_millis(16 * i)));
+    }
+    let click_at = |app: &App, p: Point| -> Vec<Msg> {
+        let settings = iced::Settings {
+            fonts: tc_theme::fonts::BUNDLED.iter().map(|f| std::borrow::Cow::Borrowed(*f)).collect(),
+            default_font: crate::style::ui_font(),
+            ..iced::Settings::default()
+        };
+        let mut sim = iced_test::Simulator::with_size(settings, (1240.0, 800.0), app.view());
+        sim.point_at(p);
+        let _ = sim.simulate(iced_test::simulator::click());
+        sim.into_messages().collect()
+    };
+    let closes = |m: &[Msg]| m.iter().any(|m| matches!(m, Msg::CloseOverlay));
+    assert!(!closes(&click_at(&app, Point::new(620.0, 400.0))), "clic en el fotograma");
+    assert!(!closes(&click_at(&app, Point::new(620.0, 748.0))), "clic en la barra de controles");
+    assert!(closes(&click_at(&app, Point::new(60.0, 300.0))), "clic en el fondo");
 }

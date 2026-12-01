@@ -17,7 +17,7 @@
 4. **UI:** `Overlay::Video`, `app/video.rs` (descarga entera con progreso, apertura con `spawn_blocking`, sesión por archivo que descarta
    respuestas tardías) y `view/video.rs`. Play/pausa (clic y Espacio), barra, ←/→ ±5 s, `Esc`. Sin «reducir movimiento» no cambia nada salvo que
    arranca en pausa si está activo.
-5. **Límites y salidas:** archivo ≤ 400 MB; lo que no sea MP4 H.264 (HEVC, AV1, WebM) o supere el límite ofrece «Abrir con el sistema»
+5. **Límites y salidas:** archivo ≤ 128 MB; lo que no sea MP4 H.264 (HEVC, AV1, WebM) o supere el límite ofrece «Abrir con el sistema»
    (`DlMsg::Start`); un fallo de descarga ofrece «Reintentar».
 
 ## Consecuencias

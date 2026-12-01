@@ -107,12 +107,11 @@ impl VideoPlayer {
 }
 
 impl Drop for VideoPlayer {
+    /// No espera al hilo (se suelta desde la UI): él ve `stop`, para el audio y acaba solo.
     fn drop(&mut self) {
         self.inner.lock().stop = true;
         self.inner.cv.notify_all();
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
+        drop(self.thread.take());
     }
 }
 
@@ -255,6 +254,7 @@ mod tests {
         starts: Vec<Duration>,
         paused: bool,
         stopped: bool,
+        stop_delay: Duration,
     }
 
     #[derive(Clone, Default)]
@@ -271,6 +271,8 @@ mod tests {
             self.0.lock().unwrap().pos
         }
         fn stop(&mut self) {
+            let delay = self.0.lock().unwrap().stop_delay;
+            std::thread::sleep(delay);
             self.0.lock().unwrap().stopped = true;
         }
     }
@@ -355,12 +357,19 @@ mod tests {
     }
 
     #[test]
-    fn dropping_joins_the_thread_and_stops_the_audio() {
+    fn dropping_does_not_block_and_the_thread_stops_the_audio() {
         let fake = Fake::default();
+        fake.0.lock().unwrap().stop_delay = Duration::from_millis(400);
         let p = VideoPlayer::spawn(stream(40), Some(Box::new(fake.clone())));
         std::thread::sleep(Duration::from_millis(50));
+        let t = Instant::now();
         drop(p);
-        assert!(fake.0.lock().unwrap().stopped);
+        assert!(t.elapsed() < Duration::from_millis(150), "soltar el reproductor no espera al hilo: {:?}", t.elapsed());
+        let t = Instant::now();
+        while !fake.0.lock().unwrap().stopped {
+            assert!(t.elapsed() < Duration::from_secs(5), "el hilo no paró el audio");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     #[test]

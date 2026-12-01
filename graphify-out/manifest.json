@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/app.rs": {
-    "mtime": 1796145519.8950408,
-    "seen": 1796145829.1999905,
-    "ast_hash": "a9195b1df175380634ffec49a93ac98f",
+    "mtime": 1796146161.6604884,
+    "seen": 1796146326.163009,
+    "ast_hash": "b20f865d9feb93b19678d917d3db41e8",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/conv.rs": {
@@ -324,15 +324,15 @@
     "semantic_hash": ""
   },
   "docs/design/system.md": {
-    "mtime": 1796145819.5260248,
-    "seen": 1796145829.2018962,
+    "mtime": 1796146317.3136697,
+    "seen": 1796146326.1655107,
     "ast_hash": "08487abcaa15b1bf096cfdb956918446",
     "semantic_hash": ""
   },
   "docs/logs/log.md": {
-    "mtime": 1796145819.5299115,
-    "seen": 1796145829.2018974,
-    "ast_hash": "39eb1480ef61ccb62be8ff0f16f83364",
+    "mtime": 1796146317.3186698,
+    "seen": 1796146326.1655138,
+    "ast_hash": "ca280d0fe21c2b412b38ee67d748384d",
     "semantic_hash": ""
   },
   "docs/research/design-skills.md": {
@@ -1956,15 +1956,15 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/app/video.rs": {
-    "mtime": 1796145519.8946512,
-    "seen": 1796145829.2002044,
-    "ast_hash": "2f06ea54d95ca054e151bfc42adb986a",
+    "mtime": 1796146161.6597686,
+    "seen": 1796146326.1632519,
+    "ast_hash": "4394350292d46064d9274119b05f3f86",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/tests_video.rs": {
-    "mtime": 1796145584.5191858,
-    "seen": 1796145829.200917,
-    "ast_hash": "e678257385feaae20f78b2dfb32949ef",
+    "mtime": 1796146153.783063,
+    "seen": 1796146326.1640294,
+    "ast_hash": "5d95b7d228dc73f6bc5477d32846a95a",
     "semantic_hash": ""
   },
   "crates/tc-ui/src/tests_video_shots.rs": {
@@ -1974,15 +1974,15 @@
     "semantic_hash": ""
   },
   "crates/tc-ui/src/view/video.rs": {
-    "mtime": 1796145530.671587,
-    "seen": 1796145829.2011814,
-    "ast_hash": "02309fcf0ca56fcd25974e22f7291fe7",
+    "mtime": 1796146221.164068,
+    "seen": 1796146326.1643517,
+    "ast_hash": "1ab492083e61ab879db69e32c01ef3ba",
     "semantic_hash": ""
   },
   "crates/tc-video/src/player.rs": {
-    "mtime": 1796145176.7757597,
-    "seen": 1796145829.201253,
-    "ast_hash": "cbbeccd54705170afc6a4ea93582fae7",
+    "mtime": 1796146161.659211,
+    "seen": 1796146326.1644619,
+    "ast_hash": "62835da5deb268a7def8be0ac01c2201",
     "semantic_hash": ""
   },
   "crates/tc-video/src/stream.rs": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "docs/adr/0016-reproductor-de-video.md": {
-    "mtime": 1796145819.4919107,
-    "seen": 1796145829.2018383,
-    "ast_hash": "c9e03e68216e376fbdb937e43c1a576d",
+    "mtime": 1796146317.3172534,
+    "seen": 1796146326.1654203,
+    "ast_hash": "00393ee990d2f46d24c6ed930d497019",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-01-reproductor-de-video.md": {

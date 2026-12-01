@@ -52,7 +52,7 @@ pub fn overlay(app: &App) -> Element<'_, Msg> {
             let (aw, ah) = ((size.width - 2.0 * space::S8).max(1.0), (size.height - 2.0 * space::S8 - 72.0).max(1.0));
             let f = (aw / iw).min(ah / ih);
             let pic = image(handle.clone()).content_fit(ContentFit::Fill).width(Length::Fixed(iw * f)).height(Length::Fixed(ih * f)).opacity(k);
-            container(pic).width(Length::Fill).height(Length::Fill).center(Length::Fill).clip(true).into()
+            container(opaque(pic)).width(Length::Fill).height(Length::Fill).center(Length::Fill).clip(true).into()
         })
         .into(),
         None => Space::new().into(),
@@ -103,9 +103,9 @@ pub fn overlay(app: &App) -> Element<'_, Msg> {
             let clock = t1(format!("{} / {}", format_clock(st.position_ms), format_clock(st.duration_ms)), ts::CAPTION, ink);
             let controls = row![chip(ic, tip, Msg::Video(VideoMsg::TogglePause)), bar, clock].spacing(space::S3).align_y(Vertical::Center);
             layers.push(
-                container(
+                container(opaque(
                     container(controls).padding([space::S2, space::S4]).width(Length::Fill).style(style::rounded_fill(iced::Color { a: 0.6, ..iced::Color::BLACK }, style::r(radius::PILL))),
-                )
+                ))
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .align_y(Vertical::Bottom)

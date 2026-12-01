@@ -653,6 +653,7 @@ impl App {
         self.login = Login::new(Instant::now());
         self.login.step = login::Step::Phone;
         self.conv = None;
+        self.video_close();
         self.overlay = None;
         self.picker.close();
         self.dialogs.clear();

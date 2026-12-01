@@ -12,8 +12,8 @@ use tc_video::{AudioSync, PlayState, PlayStatus, VideoError, VideoPlayer, VideoS
 
 use crate::app::{App, Msg, Overlay, error_text};
 
-/// Más grande que esto no se lee a memoria: se ofrece abrirlo con el sistema.
-pub const MAX_VIDEO_BYTES: u64 = 400 * 1024 * 1024;
+/// Más grande que esto no se lee a memoria (es el límite del backend): se ofrece abrirlo con el sistema.
+pub const MAX_VIDEO_BYTES: u64 = 128 * 1024 * 1024;
 /// Lado mayor de los fotogramas que se piden al decodificador.
 pub const MAX_SIDE: u32 = 1280;
 /// Cada cuánto se sondea el reproductor.
@@ -76,7 +76,7 @@ pub struct VideoUi {
 #[derive(Debug, Clone)]
 pub enum VideoMsg {
     Open { peer: PeerRef, msg: MsgId },
-    Loaded { file: i64, result: Result<VideoBytes, String> },
+    Loaded { file: i64, result: Result<VideoBytes, VideoFail> },
     Opened { file: i64, result: Result<VideoHandle, VideoFail> },
     /// Reloj mientras el visor está abierto.
     Tick,
@@ -113,6 +113,11 @@ impl AudioSync for PlayerSync {
             self.player.stop();
         }
     }
+}
+
+/// Un fallo de descarga: si el backend se niega (archivo demasiado grande), mejor abrirlo fuera.
+pub fn fail_from_backend(e: &BackendError) -> VideoFail {
+    VideoFail { text: error_text(e), external: matches!(e, BackendError::InvalidInput(_)) }
 }
 
 fn fail_of(e: &VideoError) -> VideoFail {
@@ -171,8 +176,8 @@ impl App {
                 self.downloads.remove(&file);
                 let Some(s) = self.video.session.as_mut().filter(|s| s.file == file && s.phase == Phase::Downloading) else { return Task::none() };
                 match result {
-                    Err(text) => {
-                        s.phase = Phase::Failed { text, external: false };
+                    Err(f) => {
+                        s.phase = Phase::Failed { text: f.text, external: f.external };
                         Task::none()
                     }
                     Ok(VideoBytes(bytes)) => {
@@ -289,7 +294,7 @@ impl App {
         self.video.session = Some(s);
         let Some(backend) = self.chat_backend() else { return Task::none() };
         Task::perform(
-            async move { backend.download_media(peer, msg, fref, MediaVariant::Full).await.map(|b| VideoBytes(Arc::from(b))).map_err(|e| error_text(&e)) },
+            async move { backend.download_media(peer, msg, fref, MediaVariant::Full).await.map(|b| VideoBytes(Arc::from(b))).map_err(|e| fail_from_backend(&e)) },
             move |result| Msg::Video(VideoMsg::Loaded { file: id, result }),
         )
     }
