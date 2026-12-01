@@ -2,7 +2,6 @@
 use grammers_tl_types as tl;
 use tc_core::*;
 
-use super::fixtures::*;
 use super::flows::restored;
 use super::*;
 use crate::events::{Cache, apply_batch};
