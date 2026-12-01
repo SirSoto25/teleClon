@@ -30,6 +30,7 @@ use crate::style::Brasa;
 pub mod chat_actions;
 /// Búsqueda dentro del chat abierto: barra, contador, saltos y filtros (fase B2).
 pub mod find;
+pub mod folders;
 pub mod global_search;
 /// Grupos con temas: lista de temas y conversación de un tema.
 pub mod forum;
@@ -197,6 +198,8 @@ pub enum Folder {
     Personal,
     Groups,
     Channels,
+    /// Carpeta de la cuenta (`ChatFolder::id`), tras los cinco filtros fijos.
+    Account(i32),
 }
 
 impl Folder {
@@ -209,6 +212,7 @@ impl Folder {
             Folder::Personal => "Personas",
             Folder::Groups => "Grupos",
             Folder::Channels => "Canales",
+            Folder::Account(_) => "",
         }
     }
 }
@@ -407,6 +411,8 @@ pub struct App {
     pub dialogs_state: LoadState,
     pub search: String,
     pub folder: Folder,
+    /// Carpetas de la cuenta, en el orden del servidor (ADR-0015).
+    pub account_folders: Vec<ChatFolder>,
     pub list_from_top: f32,
     pub list_viewport: f32,
     pub conv: Option<Conversation>,
@@ -540,6 +546,7 @@ impl App {
             dialogs_state: LoadState::Loading,
             search: String::new(),
             folder: Folder::All,
+            account_folders: Vec::new(),
             list_from_top: 0.0,
             list_viewport: 800.0,
             conv: None,
@@ -869,7 +876,9 @@ impl App {
         let q = format::fold(self.search.trim());
         // Archivados aparte: solo con «Archivados» abierto (ver `app/chat_actions.rs`).
         let archived = self.chat_actions.show_archived;
-        self.dialogs.iter().filter(|d| d.archived == archived && self.in_folder(d, self.folder) && format::matches(&d.title, &q)).collect()
+        let mut list: Vec<&Dialog> = self.dialogs.iter().filter(|d| d.archived == archived && self.in_folder(d, self.folder) && format::matches(&d.title, &q)).collect();
+        self.sort_pinned_of_folder(&mut list);
+        list
     }
 
     pub fn in_folder(&self, d: &Dialog, f: Folder) -> bool {
@@ -879,6 +888,7 @@ impl App {
             Folder::Personal => matches!(d.peer, PeerRef::User(_) | PeerRef::Secret(_)),
             Folder::Groups => matches!(d.peer, PeerRef::Group(_)) && !self.is_channel(d.peer),
             Folder::Channels => self.is_channel(d.peer),
+            Folder::Account(id) => self.account_folder(id).is_some_and(|c| self.in_account_folder(d, c)),
         }
     }
 

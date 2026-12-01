@@ -23,6 +23,7 @@ fn folder_icon(f: Folder) -> Icon {
         Folder::Personal => Icon::User,
         Folder::Groups => Icon::Users,
         Folder::Channels => Icon::Megaphone,
+        Folder::Account(_) => Icon::Folder,
     }
 }
 
