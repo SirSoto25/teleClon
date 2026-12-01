@@ -432,3 +432,9 @@
 - M1: el salto pendiente (`global_scroll`) lleva su chat y se descarta si la conversación es otra. M2: `Esc` reinicia la búsqueda global (y sube la lista). M3: mientras se espera la consulta nueva no se ven los resultados de la anterior (`visible_hits`). M4: borrar la búsqueda (`✕`/`Esc`) sube la lista al principio. M5: botón «Cargar más» cuando hay página siguiente (por si los resultados no llenan la lista).
 - Pruebas nuevas: tc-ui 3 (`pending_scroll_of_another_chat_is_dropped`, `escape_resets_the_global_search`, `old_results_are_hidden_while_the_new_query_waits`), vistas en rojo antes. `cargo test --workspace` verde; clippy/fmt no disponibles en local (los pasa el CI).
 - Sin arreglar a propósito: M6 (fin de resultados por tamaño de página: depende del comportamiento real de `next_rate`, sin verificar), M7 y M8 (tema de foro abierto desde un resultado sin metadatos / antes de `GroupLoaded`: casos raros, sin forma de comprobarlos sin Telegram real).
+
+## 2026-12-01 — Carpetas de chats, entrega 1: ver (ADR-0015, flujo superpowers: brainstorming → plan → ejecución inline)
+- Petición: ver las carpetas que ya usa en Telegram y poder crearlas desde Parlo. Enfoque A (carpetas de la cuenta, sincronizadas), en dos entregas; los cinco filtros fijos se mantienen.
+- Hecho (entrega 1): tc-core (`ChatFolder`, `DialogsApi::folders`, `FoldersChanged`), reenvío en las tres capas, caché en `CachedBackend` (`meta.chat_folders`), tc-mock (3 carpetas), tc-telegram (`getDialogFilters`, peers, avisos de updates), tc-ui (`app/folders.rs`: pertenencia, fijados, etiqueta, carga y evento; raíl con separador y scroll).
+- Pruebas nuevas: tc-mock 1, tc-store 5 (incl. capas), tc-telegram 3, tc-ui 11; captura `s38-carpetas-raiz.png`.
+- NO verificado: nada contra Telegram real (orden y límites, `include_peers` con chats sin cargar, `updateDialogFilters`). Entrega 2 sin empezar.

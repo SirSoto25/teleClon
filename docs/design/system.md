@@ -619,6 +619,11 @@ Con texto en la caja del lateral, la lista de chats se sustituye por los resulta
 - Al abrir un resultado, el mensaje queda centrado en la conversación con la misma frase resaltada. Sin iconos ni tokens nuevos.
 Capturas: `screens/s37-busqueda-global-*.png`.
 
+### 8.17 Carpetas de la cuenta en el raíl (S09)
+- Tras los cinco filtros fijos, un separador de 1 px (`border`, 32 px) y las carpetas de la cuenta en el orden del servidor, con la misma celda de 64 px, icono `Folder` y contador como los fijos.
+- Etiqueta `caption` recortada a 56 px; sin título, «Carpeta». El raíl hace scroll (sin barra) y los conmutadores quedan abajo. Sin tokens nuevos.
+Captura: `screens/s38-carpetas-raiz.png`.
+
 ## Registro de cambios de este documento
 | Fecha | Versión | Cambio |
 | --- | --- | --- |

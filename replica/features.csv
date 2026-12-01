@@ -13,7 +13,7 @@ Silenciar chat,chats,must,yes,partial,[incompleto][sin real] mute_until 1 h/8 h/
 Archivar chats,chats,could,yes,partial,[sin real] archivar/desarchivar + fila «Archivados» (tc-ui chat_actions.rs load_archived; tc-mock dialog_actions.rs); no probado contra Telegram
 Indicador escribiendo en lista y cabecera,chats,should,yes,yes,M1.1; puntos animados salvo movimiento reducido
 Borradores por chat,chats,should,yes,yes,M1.3: se guarda al cambiar de chat y se borra al enviar
-Carpetas de chats (crear editar ordenar),folders,must,yes,no,S09 S10
+Carpetas de chats (crear editar ordenar),folders,must,yes,partial,ENTREGA 1: ver las carpetas de la cuenta (raíl + filtrado + contador + sincronía entrante); crear/editar/borrar/ordenar en la entrega 2; sin verificar contra Telegram real
 Carpetas con filtros por tipo (grupos canales no leídos…),folders,should,yes,partial,5 filtros fijos en el raíl; tc-store folders.rs sin UI de carpetas propias
 Contactos: lista y búsqueda,contacts,should,yes,partial,[incompleto] ChatBackend::contacts() cargado (tc-ui Msg::Contacts) y usado en el panel de chats secretos; sin pantalla S37 ni búsqueda
 Crear chat privado nuevo,chats,must,yes,yes,"VERIFICADO REAL (2026-11-15): diálogo Nuevo chat, contactos, @usuario y teléfono; tc-ui app/new_chat.rs"
